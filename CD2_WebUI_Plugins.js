@@ -8,8 +8,8 @@
 // @grant        none
 // @run-at       document-start
 // @license      MIT
-// @updateURL    https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/cd2-playlist-merged.user.js
-// @downloadURL  https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/cd2-playlist-merged.user.js
+// @updateURL    https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/CD2_WebUI_Plugins.js
+// @downloadURL  https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/CD2_WebUI_Plugins.js
 // ==/UserScript==
 
 (function () {

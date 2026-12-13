@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 形态 | 单文件油猴脚本，无构建、无依赖、无外链 |
-| 版本 | v2.5.0（面向 GitHub 发布） |
+| 版本 | v2.5.0（已发布：github.com/zexjpg/CD2_WebUI_Plugins，主脚本 `CD2_WebUI_Plugins.js`） |
 | 体量 | 约 5300 行 |
 | 适用环境 | CloudDrive2 网页端任意界面（19798/19799/29798/29799） |
 | 注入时机 | `@run-at document-start`（两版统一；旧版界面上无副作用） |
@@ -130,6 +130,14 @@ boot 第一步 `HEAD /public/media/cd-player.js`（WEBUI 3.2.x 才有的新版�
 | 0.5 ~ 1.5 秒之间松手 | 恢复 `>>` | **取消**（不跳集也不 ±10） |
 
 镜像规则：基础形状 fast=`>>`、skip=`|<`（上一集）；后退的 fast 镜像成 `<<`，**前进的 skip 镜像成 `>|`**（两个图标镜像方向相反，v2.3.3 修正）。跳集后 done 高亮 400ms。侧键（XButton1/XButton2）**不做**——默认行为是浏览器历史导航，preventDefault 在部分浏览器拦不住，容易误触。时长没就绪时忽略；Toast 提示步长。
+
+### GitHub 发布（v2.5.0）
+
+仓库：https://github.com/zexjpg/CD2_WebUI_Plugins（公开，MIT）
+
+- 收录：主脚本、README（用法+兼容性）、DEVELOPMENT-MERGED.md、LICENSE、预览图；.gitignore 排除历史脚本/工作区/token
+- metadata：@name「CloudDrive2 书签列表管理器」、@include 正则（**@match 不支持正则语法**，实测失效必须用 @include）、@updateURL/@downloadURL → raw 主脚本（用户装一次自动更新）
+- git config 仓库级 user（zexjpg / noreply 邮箱）；push 走 remote URL 内嵌 token（x-access-token）
 
 ### 列表兜底与「单文件播放」隐藏（v2.5.0）
 

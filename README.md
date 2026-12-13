@@ -19,7 +19,7 @@
 ## 安装
 
 1. 浏览器安装 [Tampermonkey](https://www.tampermonkey.net/)（Edge / Chrome / Firefox 均可）
-2. 安装本脚本：打开 [`cd2-playlist-merged.user.js`](./cd2-playlist-merged.user.js) 页面，Tampermonkey 会自动弹出安装；或手动复制全部内容新建脚本
+2. 安装本脚本：打开 [`CD2_WebUI_Plugins.js`](./CD2_WebUI_Plugins.js) 页面，Tampermonkey 会自动弹出安装；或手动复制全部内容新建脚本
 3. 打开 CD2 网页端（`http://你的NAS地址:19798`），页面右侧出现 **📕 书签** 圆形按钮即安装成功
 
 匹配的端口：`19798 / 19799 / 29798 / 29799`。
