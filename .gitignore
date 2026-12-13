@@ -1,0 +1,12 @@
+# 工作区内部数据
+.workbuddy/
+
+# 其他项目/历史归档（发布仓库只收录 CD2 书签列表管理器）
+115字幕助手*.js
+cd2-playlist-legacy.user.js
+cd2-playlist-v2.2.user.js
+cd2-playlist-v2.user.js
+cd2-playlist.user.js
+DEVELOPMENT-V2.md
+DEVELOPMENT.md
+GH_Token.txt
