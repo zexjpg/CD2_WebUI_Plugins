@@ -1,0 +1,489 @@
+/* 浮层容器：尺寸归零、不拦事件，避免被宿主页面的通用规则撑开变成一块挡板 */
+.c2p-root{
+position:static!important;width:0!important;height:0!important;
+margin:0!important;padding:0!important;border:0!important;
+overflow:visible!important;pointer-events:none!important;background:none!important;
+--c2p-bg:var(--bg-secondary,#f8f9fa);--c2p-fg:var(--text-primary,#212529);
+--c2p-sub:var(--text-secondary,#595f66);--c2p-bd:var(--border,#dee2e6);
+--c2p-hl:var(--primary,#0d6efd);--c2p-soft:var(--bg-tertiary,#e9ecef);}
+.c2p-root > *{pointer-events:auto;}
+
+/* CD2 3.2.x 把文件卡片文字恒定设成白色（它假设卡片底色是黑的），
+   但实际底色是浅灰 —— 让文字跟随主题色，避免白字贴浅底看不见 */
+[role="button"][aria-label^="Open "]{color:var(--text-primary,#212529)!important;}
+.c2p-root.c2p-dark{
+--c2p-bg:var(--bg-secondary,#1C1C1E);--c2p-fg:var(--text-primary,#f8f9fa);
+--c2p-sub:var(--text-secondary,#98989F);--c2p-bd:var(--border,#38383A);
+--c2p-hl:var(--primary,#4dabf7);--c2p-soft:var(--bg-tertiary,#2C2C2E);}
+.c2p-root *{box-sizing:border-box;}
+.c2p-root{font:13px/1.5 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--c2p-fg);}
+
+.c2p-fab{position:fixed;right:16px;bottom:66px;z-index:2147482940;height:34px;padding:0 13px;border-radius:17px;
+cursor:grab;
+border:.5px solid var(--c2p-bd);background:var(--c2p-bg);color:var(--c2p-fg);cursor:pointer;font-size:13px;
+opacity:.55;transition:opacity .15s;}
+.c2p-fab:hover{opacity:1;}
+
+.c2p-drawer{position:fixed;z-index:2147482950;background:var(--c2p-bg);min-width:280px;
+border:.5px solid var(--c2p-bd);border-radius:10px;display:flex;flex-direction:column;
+box-shadow:0 10px 34px rgba(0,0,0,.26);overflow:hidden;
+opacity:0;visibility:hidden;transition:opacity .16s ease;}
+.c2p-open .c2p-drawer{opacity:1;visibility:visible;}
+.c2p-hd{cursor:move;}
+/* 顶部内置播放器开关（页签上方，全局可见） */
+.c2p-topbar{display:flex!important;align-items:center;gap:6px;padding:7px 12px 6px;
+border-bottom:.5px solid var(--c2p-bd);font-size:12px;color:var(--c2p-fg);
+cursor:pointer;user-select:none;}
+.c2p-topbar input{margin:0;accent-color:var(--c2p-hl);flex:none;}
+.c2p-topbar b{font-weight:600;}
+.c2p-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:4;}
+.c2p-grip::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;
+border-right:2px solid var(--c2p-sub);border-bottom:2px solid var(--c2p-sub);opacity:.55;}
+.c2p-resizing{user-select:none;cursor:nwse-resize;}
+.c2p-resizing .c2p-drawer{transition:none;}
+
+.c2p-hd{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:.5px solid var(--c2p-bd);}
+.c2p-title{font-weight:500;font-size:14px;flex:1;}
+.c2p-hd button{height:24px;min-width:24px;padding:0 8px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:transparent;color:var(--c2p-sub);font-size:12px;cursor:pointer;}
+.c2p-hd button:hover{color:var(--c2p-fg);}
+
+.c2p-tabs{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;
+width:100%!important;align-self:stretch!important;box-sizing:border-box;
+gap:0;border-bottom:.5px solid var(--c2p-bd);padding:0 8px;overflow:hidden;}
+.c2p-tabs button{display:block!important;width:100%!important;min-width:0;height:34px;border:0;background:transparent;
+color:var(--c2p-sub)!important;font-size:13px;white-space:nowrap;font-family:inherit;
+border-radius:0;cursor:pointer;position:relative;
+border-bottom:2px solid transparent;}
+.c2p-tabs button.on{color:var(--c2p-fg)!important;border-bottom-color:var(--c2p-hl);font-weight:500;}
+
+.c2p-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;}
+.c2p-pane{display:none;padding:12px 14px 20px;}
+.c2p-pane.on{display:block;}
+
+.c2p-listpick{display:flex;gap:6px;margin-bottom:10px;}
+.c2p-sel{flex:1;height:28px;border:.5px solid var(--c2p-bd);border-radius:6px;background:var(--c2p-bg);
+color:var(--c2p-fg);font-size:12px;padding:0 6px;}
+.c2p-listpick button{height:28px;padding:0 8px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:transparent;color:var(--c2p-sub);font-size:12px;cursor:pointer;}
+.c2p-listpick button:hover{color:var(--c2p-fg);border-color:var(--c2p-hl);}
+
+.c2p-items{display:flex;flex-direction:column;gap:2px;}
+.c2p-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;
+border:.5px solid transparent;}
+.c2p-item:hover{background:var(--c2p-soft);}
+.c2p-item.sel{background:var(--c2p-soft);border-color:var(--c2p-hl);}
+.c2p-item.dragging{opacity:.4;}
+.c2p-item.drop-before{border-top-color:var(--c2p-hl);}
+.c2p-item.drop-after{border-bottom-color:var(--c2p-hl);}
+.c2p-item-drag{color:var(--c2p-sub);font-size:12px;cursor:grab;user-select:none;}
+.c2p-item-cb{width:13px;height:13px;margin:0;flex:0 0 auto;cursor:pointer;accent-color:var(--c2p-hl);}
+.c2p-item-main{flex:1;min-width:0;}
+.c2p-item-title{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c2p-item-sub{font-size:11px;color:var(--c2p-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c2p-item-badge{font-size:11px;color:var(--c2p-sub);white-space:nowrap;}
+.c2p-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;
+vertical-align:middle;position:relative;top:-1px;}
+.c2p-dot-ok{background:#22c55e;}
+.c2p-dot-bad{background:#ef4444;}
+.c2p-dot-auth,.c2p-dot-unknown{background:#9ca3af;}
+.c2p-item.is-bad .c2p-item-title{text-decoration:line-through;opacity:.55;}
+.c2p-check-info{font-size:11px;color:var(--c2p-sub);}
+.c2p-item-btn{width:20px;height:20px;border:0;background:transparent;color:var(--c2p-sub);
+cursor:pointer;border-radius:4px;font-size:14px;line-height:1;flex:0 0 auto;}
+.c2p-item-btn:hover{background:var(--c2p-soft);color:var(--c2p-fg);}
+/* 书签展开钮（有书签的条目行尾）与展开态 */
+.c2p-item-bm{width:auto;padding:0 7px;height:20px;font-size:11px;border-radius:10px;
+border:.5px solid var(--c2p-bd);color:var(--c2p-sub);cursor:pointer;background:transparent;
+white-space:nowrap;flex:0 0 auto;}
+.c2p-item-bm:hover{color:var(--c2p-fg);border-color:var(--c2p-hl);}
+.c2p-item-bm.on{color:var(--c2p-hl);border-color:var(--c2p-hl);}
+.c2p-item.bm-open{background:var(--c2p-soft);}
+/* 条目备注（内联小字） */
+.c2p-item-note{color:var(--c2p-sub);font-size:11px;margin-left:5px;}
+/* 展开的书签子列表 */
+.c2p-bms{margin:-2px 0 4px 30px;padding:3px 6px;border-left:2px solid var(--c2p-hl);
+display:flex;flex-direction:column;gap:1px;background:var(--c2p-soft);border-radius:0 6px 6px 0;}
+.c2p-bms-row{display:flex;gap:7px;align-items:center;padding:4px 5px;border-radius:5px;
+cursor:pointer;font-size:12px;}
+.c2p-bms-row:hover{background:var(--c2p-bg);}
+.c2p-bms-t{color:var(--c2p-hl);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:11.5px;}
+.c2p-bms-l{flex:0 1 auto;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c2p-bms-n{flex:1;color:var(--c2p-sub);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c2p-bms-x{width:18px;height:18px;border:0;background:transparent;color:var(--c2p-sub);
+cursor:pointer;font-size:13px;flex:0 0 auto;}
+.c2p-bms-x:hover{color:#d33;}
+/* 只看有书签的过滤行 */
+.c2p-only-bm-row{display:flex;align-items:center;gap:6px;padding:2px 4px 8px;
+font-size:11.5px;color:var(--c2p-sub);cursor:pointer;user-select:none;}
+.c2p-only-bm-row input{margin:0;accent-color:var(--c2p-hl);width:12px;height:12px;}
+/* 条目编辑器（ItemEditor，复用 BmEditor 面板样式） */
+.c2p-ie{width:320px;}
+.c2p-ie .c2p-bm-etime{flex:0 0 auto;width:42px;}
+.c2p-ie-alias{flex:1;min-width:0;height:24px;border:.5px solid var(--c2p-bd);border-radius:5px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 6px;}
+.c2p-ie-addr-row{display:flex;align-items:center;gap:6px;margin:6px 0 4px;}
+.c2p-ie-lock{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--c2p-sub);
+cursor:pointer;user-select:none;}
+.c2p-ie-lock input{margin:0;accent-color:var(--c2p-hl);width:12px;height:12px;}
+.c2p-ie-addr{color:var(--c2p-sub);background:var(--c2p-soft)!important;}
+.c2p-ie-addr-open{color:var(--c2p-fg);background:var(--c2p-bg)!important;border-color:var(--c2p-hl)!important;}
+.c2p-ie-btnrow{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;}
+
+.c2p-empty{padding:24px 8px;text-align:center;color:var(--c2p-sub);font-size:12px;line-height:1.8;}
+.c2p-empty b{color:var(--c2p-hl);}
+
+.c2p-bulk{margin-top:14px;padding-top:12px;border-top:.5px solid var(--c2p-bd);}
+.c2p-bulk-row{display:flex;gap:6px;margin-bottom:8px;align-items:center;}
+.c2p-bulk-row input{flex:1;min-width:0;height:26px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 7px;}
+.c2p-bulk-row button{height:26px;padding:0 9px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:transparent;color:var(--c2p-sub);font-size:12px;cursor:pointer;white-space:nowrap;}
+.c2p-bulk-row button:hover{color:var(--c2p-fg);border-color:var(--c2p-hl);}
+.c2p-hint{font-size:11px;color:var(--c2p-sub);}
+
+.c2p-mk-group{margin-bottom:14px;}
+.c2p-mk-file{font-size:12px;font-weight:500;margin-bottom:4px;padding-bottom:4px;
+border-bottom:.5px solid var(--c2p-bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c2p-mk{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12px;}
+.c2p-mk:hover{background:var(--c2p-soft);}
+.c2p-mk-t{color:var(--c2p-hl);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.c2p-mk-l{flex:0 0 auto;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c2p-mk-n{flex:1;color:var(--c2p-sub);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c2p-mk-x{width:18px;height:18px;border:0;background:transparent;color:var(--c2p-sub);cursor:pointer;font-size:13px;}
+
+.c2p-field{margin-bottom:14px;}
+.c2p-lbl{display:block;font-size:11px;color:var(--c2p-sub);margin-bottom:4px;}
+.c2p-tip{margin-top:5px;font-size:11px;color:var(--c2p-sub);line-height:1.5;opacity:.85;}
+.c2p-tpl{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 0;cursor:pointer;}
+.c2p-cb{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;}
+.c2p-dav-base{width:100%;height:28px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 8px;font-family:ui-monospace,monospace;}
+.c2p-local-row{font-size:11px;color:var(--c2p-sub);font-family:ui-monospace,monospace;white-space:pre-wrap;line-height:1.7;}
+.c2p-preview{font-size:11px;color:var(--c2p-sub);font-family:ui-monospace,monospace;word-break:break-all;
+padding:8px;background:var(--c2p-soft);border-radius:6px;line-height:1.6;min-height:30px;}
+.c2p-check-result{margin-top:6px;font-size:11px;}
+.c2p-check-result.ok{color:#1a9e57;}
+.c2p-check-result.bad{color:#d33;}
+.c2p-field button{height:27px;padding:0 10px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:transparent;color:var(--c2p-fg);font-size:12px;cursor:pointer;margin-right:6px;}
+.c2p-field button:hover{border-color:var(--c2p-hl);}
+.c2p-import{display:inline-block;height:27px;line-height:25px;padding:0 10px;border:.5px solid var(--c2p-bd);
+border-radius:6px;font-size:12px;cursor:pointer;}
+
+.c2p-ft{padding:8px 14px;border-top:.5px solid var(--c2p-bd);font-size:11px;color:var(--c2p-sub);
+display:flex;gap:10px;align-items:center;}
+.c2p-status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c2p-keys{flex:0 0 auto;opacity:.7;}
+
+/* 行内加入按钮 */
+.c2p-row{position:relative;}
+/* 加入按钮：用蓝色实心 + 投影，不跟随主题色 —— 否则遇到 CD2 的白字主题会白底白字 */
+.c2p-add{position:absolute!important;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;
+padding:0;border-radius:50%;border:0;background:var(--c2p-hl,#0d6efd);color:#fff;
+font-size:14px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s;z-index:5;
+display:flex;align-items:center;justify-content:center;
+box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.c2p-row:hover .c2p-add{opacity:1;}
+.c2p-add:hover{filter:brightness(1.15);box-shadow:0 2px 8px rgba(0,0,0,.4);}
+
+/* 直接播放按钮：绿色（内置播放器），排在加入按钮左侧 */
+.c2p-play{position:absolute!important;right:56px;top:50%;transform:translateY(-50%);width:20px;height:20px;
+padding:0;border-radius:50%;border:0;background:#10a34a;color:#fff;
+font-size:9px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s;z-index:5;
+display:flex;align-items:center;justify-content:center;
+box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.c2p-row:hover .c2p-play{opacity:1;}
+.c2p-play:hover{filter:brightness(1.14);box-shadow:0 2px 8px rgba(0,0,0,.4);}
+
+/* CD2 播放器按钮：蓝色，排在绿色左侧 */
+.c2p-play2{position:absolute!important;right:32px;top:50%;transform:translateY(-50%);width:20px;height:20px;
+padding:0;border-radius:50%;border:0;background:#2b7cf0;color:#fff;
+font-size:10px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s;z-index:5;
+display:flex;align-items:center;justify-content:center;
+box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.c2p-row:hover .c2p-play2{opacity:1;}
+.c2p-play2:hover{filter:brightness(1.14);box-shadow:0 2px 8px rgba(0,0,0,.4);}
+
+/* 书签带：压在新版播放器自己的进度条轨道（.pl-seek 里居中的 4px 轨道）上。
+   本身不接收指针事件，原生进度条照常可以拖；只有书签刻度可以点 */
+.c2p-bm-bar{position:fixed;z-index:2147482200;height:18px;pointer-events:none;display:none;}
+.c2p-bm-head{position:absolute;bottom:2px;width:2px;height:12px;margin-left:-1px;border-radius:1px;
+background:rgba(255,255,255,.92);box-shadow:0 0 3px rgba(0,0,0,.75);pointer-events:none;}
+.c2p-bm-mark{position:absolute;bottom:1px;width:5px;height:14px;margin-left:-2.5px;border-radius:2px;
+background:#f5a623;cursor:pointer;pointer-events:auto;transition:transform .1s;
+box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.5);}
+.c2p-bm-mark:hover{transform:scaleY(1.35);background:#ffc043;}
+
+/* ＋书签：放在时间显示右侧的空位 */
+.c2p-pbtn{position:fixed;z-index:2147482210;height:26px;padding:0 11px;border-radius:13px;
+border:.5px solid rgba(255,255,255,.3);background:rgba(18,18,22,.72);color:#fff;font-size:12px;
+line-height:24px;cursor:pointer;display:none;box-sizing:border-box;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-pbtn:hover{background:rgba(10,108,245,.92);border-color:rgba(10,108,245,.92);}
+
+/* 贴近进度条时跟着光标出现的快捷打点 */
+.c2p-bm-quick{position:fixed;z-index:2147482215;height:22px;padding:0 9px;border-radius:11px;
+border:.5px solid rgba(255,255,255,.36);background:rgba(18,18,22,.86);color:#fff;font-size:12px;
+line-height:20px;cursor:pointer;display:none;transform:translateX(-50%);white-space:nowrap;box-sizing:border-box;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-bm-quick.on{display:inline-block;}
+.c2p-bm-quick:hover{background:rgba(10,108,245,.95);border-color:rgba(10,108,245,.95);}
+
+.c2p-bm-editor{position:fixed;z-index:2147482990;width:288px;padding:8px;border-radius:8px;
+background:var(--c2p-bg);border:.5px solid var(--c2p-bd);box-shadow:0 6px 20px rgba(0,0,0,.18);
+font:13px/1.4 -apple-system,"Segoe UI","PingFang SC",sans-serif;color:var(--c2p-fg);}
+.c2p-bm-erow{display:flex;gap:5px;align-items:center;margin-bottom:6px;}
+.c2p-bm-etime{font-size:11px;color:var(--c2p-sub);font-variant-numeric:tabular-nums;}
+.c2p-bm-elabel{flex:1;min-width:0;height:24px;border:.5px solid var(--c2p-bd);border-radius:5px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 6px;}
+.c2p-bm-enote{width:100%;height:24px;border:.5px solid var(--c2p-bd);border-radius:5px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 6px;}
+.c2p-bm-ebtn{height:24px;padding:0 8px;border:.5px solid var(--c2p-bd);border-radius:5px;background:transparent;
+color:var(--c2p-fg);font-size:12px;cursor:pointer;}
+.c2p-bm-save{color:var(--c2p-hl);border-color:var(--c2p-hl);}
+.c2p-bm-del{color:#d33;}
+
+/* ---- 旧版界面的书签带（PlayerOld，c2p-obm-*）----
+   独立一条带子浮在原生控制条上方（barOffset 定位）；canvas 模式压在 CD2 自己的进度条上 */
+.c2p-obm-bar{position:fixed;z-index:2147482200;height:16px;cursor:pointer;display:none;}
+.c2p-obm-track{position:relative;width:100%;height:100%;}
+.c2p-obm-track::before{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;
+background:rgba(255,255,255,.3);}
+.c2p-obm-mark{position:absolute;bottom:0;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;
+pointer-events:auto;
+background:#3b82f6;cursor:pointer;transition:transform .1s;
+box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 4px rgba(0,0,0,.5);}
+.c2p-obm-mark:hover{transform:scale(1.5);}
+.c2p-obm-mark.c2p-obm-amber{background:#f59e0b;}
+.c2p-obm-mark.c2p-obm-red{background:#ef4444;}
+.c2p-obm-mark.c2p-obm-green{background:#22c55e;}
+.c2p-obm-head{position:absolute;bottom:0;width:1px;height:16px;background:rgba(255,255,255,.65);
+margin-left:-.5px;pointer-events:none;}
+
+.c2p-opbtn{position:fixed;z-index:2147482210;height:22px;padding:0 10px;border-radius:11px;
+border:.5px solid rgba(255,255,255,.3);background:rgba(18,18,22,.72);color:#fff;font-size:12px;
+line-height:20px;cursor:pointer;display:none;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-opbtn:hover{background:rgba(10,108,245,.92);border-color:rgba(10,108,245,.92);}
+
+.c2p-obm-hot{position:fixed;z-index:2147482190;height:46px;pointer-events:none;display:none;}
+.c2p-obm-quick{position:fixed;z-index:2147482215;height:22px;padding:0 9px;border-radius:11px;
+border:.5px solid rgba(255,255,255,.36);background:rgba(18,18,22,.86);color:#fff;font-size:12px;
+line-height:20px;cursor:pointer;display:none;transform:translateX(-50%);white-space:nowrap;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-obm-quick.on{display:inline-block;}
+.c2p-obm-quick:hover{background:rgba(10,108,245,.95);border-color:rgba(10,108,245,.95);}
+
+.c2p-token,.c2p-token-root{width:100%;height:28px;border:.5px solid var(--c2p-bd);border-radius:6px;
+background:var(--c2p-bg);color:var(--c2p-fg);font-size:12px;padding:0 8px;font-family:ui-monospace,monospace;}
+.c2p-pv-opts{display:none;}
+.c2p-pv-opts.on{display:block;}
+
+/* 续播提示 */
+.c2p-resume{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:2147482600;
+display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:10px;
+background:rgba(24,24,28,.9);color:#fff;font-size:12.5px;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;
+opacity:0;pointer-events:none;transition:opacity .18s;}
+.c2p-resume.on{opacity:1;pointer-events:auto;}
+.c2p-resume button{height:24px;padding:0 10px;border-radius:6px;border:.5px solid rgba(255,255,255,.32);
+background:transparent;color:#fff;font-size:12px;cursor:pointer;}
+.c2p-resume .c2p-resume-go{background:#0d6efd;border-color:#0d6efd;}
+
+/* 自建播放器（黑底，不跟随站点主题） */
+.c2p-pv{position:fixed;inset:0;z-index:2147482900;background:#000;display:none;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-pv.on{display:block;}
+/* 窗口模式：圆角 + 投影，标题栏可拖 */
+.c2p-pv.c2p-pv-small{border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55);}
+.c2p-pv.c2p-pv-small .c2p-pv-hd{cursor:move;}
+/* 最小化：只剩一条标题栏 */
+.c2p-pv.c2p-pv-mini{height:44px!important;}
+.c2p-pv.c2p-pv-mini .c2p-pv-v,.c2p-pv.c2p-pv-mini .c2p-pv-ft,
+.c2p-pv.c2p-pv-mini .c2p-pv-grip{display:none;}
+.c2p-pv.c2p-pv-mini .c2p-pv-hd{position:static;height:44px;background:#141416;cursor:default;
+opacity:1!important;pointer-events:auto!important;}
+.c2p-pv-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:5;display:none;}
+.c2p-pv-small .c2p-pv-grip{display:block;}
+.c2p-pv-grip::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;
+border-right:2px solid rgba(255,255,255,.5);border-bottom:2px solid rgba(255,255,255,.5);}
+.c2p-pv-v{width:100%;height:100%;object-fit:contain;background:#000;display:block;}
+.c2p-pv-hd{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;gap:10px;
+padding:0 18px;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));color:#fff;transition:opacity .2s;}
+.c2p-pv-tt{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c2p-pv-op,.c2p-pv-min,.c2p-pv-win,.c2p-pv-x{width:30px;height:30px;border:0;border-radius:50%;
+background:rgba(255,255,255,.15);color:#fff;line-height:1;cursor:pointer;flex:0 0 auto;
+display:flex;align-items:center;justify-content:center;font-size:14px;}
+.c2p-pv-op:hover,.c2p-pv-min:hover,.c2p-pv-win:hover{background:rgba(255,255,255,.3);}
+.c2p-pv-x{font-size:18px;}
+.c2p-pv-x:hover{background:rgba(229,72,77,.9);}
+.c2p-pv-ft{position:absolute;left:0;right:0;bottom:0;height:58px;display:flex;align-items:center;gap:12px;
+padding:0 18px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.72));color:#fff;transition:opacity .2s;}
+.c2p-pv-idle{cursor:none;}
+.c2p-pv-idle .c2p-pv-hd,.c2p-pv-idle .c2p-pv-ft{opacity:0;pointer-events:none;}
+.c2p-pv-play,.c2p-pv-fs{width:34px;height:34px;border:0;background:transparent;
+color:#fff;font-size:16px;line-height:1;cursor:pointer;opacity:.9;flex:0 0 auto;border-radius:50%;
+display:flex;align-items:center;justify-content:center;}
+.c2p-pv-play:hover,.c2p-pv-fs:hover{opacity:1;background:rgba(255,255,255,.14);}
+.c2p-pv-play{background:rgba(10,108,245,.92);}
+.c2p-pv-play:hover{background:rgba(10,108,245,1);}
+.c2p-pv-ico{width:17px;height:17px;fill:#fff;display:block;}
+.c2p-pv-i-pause{display:none;}
+.c2p-pv.playing .c2p-pv-i-play{display:none;}
+.c2p-pv.playing .c2p-pv-i-pause{display:block;}
+
+/* 快退 / 快进：默认显示 >>（快进 10 秒），按住 0.5 秒切跳集图标 + 圆环走 1 秒，
+   走完自动切集；0.5~1.5 秒松手取消。
+   基础形状：i-fast = >>（前进向右）、i-skip = |<（上一集，竖条在左尖朝左）。
+   后退按钮的 fast 镜像成 <<；前进按钮的 skip 镜像成 >| —— 两个图标镜像方向相反 */
+.c2p-pv-seek{position:relative;width:38px;height:38px;border:0;padding:0;
+color:#fff;cursor:pointer;flex:0 0 auto;border-radius:50%;opacity:.95;
+background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;}
+.c2p-pv-seek:hover{opacity:1;background:rgba(255,255,255,.2);}
+.c2p-pv-seek .c2p-pv-ico{width:16px;height:16px;}
+.c2p-pv-seek[data-dir="-1"] .c2p-pv-i-fast{transform:scaleX(-1);}
+.c2p-pv-seek[data-dir="1"] .c2p-pv-i-skip{transform:scaleX(-1);}
+.c2p-pv-i-skip{display:none;}
+.c2p-pv-seek.holding .c2p-pv-i-fast{display:none;}
+.c2p-pv-seek.holding .c2p-pv-i-skip{display:block;}
+.c2p-pv-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);
+opacity:0;pointer-events:none;}
+.c2p-pv-ring circle{fill:none;stroke:#4dabf7;stroke-width:2;stroke-dasharray:63;stroke-dashoffset:63;}
+.c2p-pv-seek.holding .c2p-pv-ring{opacity:1;}
+.c2p-pv-seek.holding .c2p-pv-ring circle{stroke-dashoffset:0;transition:stroke-dashoffset 1s linear;}
+.c2p-pv-seek.done{background:rgba(77,171,247,.55);}
+
+/* 进度条上的书签：细竖线（参考播放器自带的章节标记） */
+.c2p-pv-mark{position:absolute;top:50%;transform:translate(-50%,-50%);width:2px;height:11px;
+border-radius:1px;background:rgba(255,255,255,.92);cursor:pointer;transition:height .12s,background .12s;}
+.c2p-pv-mark::after{content:"";position:absolute;left:-4px;right:-4px;top:-6px;bottom:-6px;}
+.c2p-pv-mark:hover{height:16px;background:#4dabf7;}
+
+/* 加书签按钮 */
+.c2p-pv-addmark{height:28px;padding:0 10px;border:.5px solid rgba(255,255,255,.34);border-radius:14px;
+background:rgba(255,255,255,.1);color:#fff;font-size:12px;line-height:1;cursor:pointer;
+flex:0 0 auto;font-family:inherit;}
+.c2p-pv-addmark:hover{background:rgba(10,108,245,.9);border-color:rgba(10,108,245,.9);}
+/* 音量：图标 + 垂直柱状图（参考旧版 CD2 播放器）。平时只显示 22px 图标，
+   hover 或音量变化（flash）时向上弹出柱状图；图标波纹/斜线随音量档位变化 */
+.c2p-pv-volbox{position:relative;width:22px;height:22px;flex:0 0 auto;display:flex;
+align-items:center;justify-content:center;}
+.c2p-pv-volbtn{all:unset;width:22px;height:22px;cursor:pointer;display:flex;
+align-items:center;justify-content:center;border-radius:4px;}
+.c2p-pv-volbtn:hover{background:rgba(255,255,255,.12);}
+.c2p-pv-volbtn svg{width:20px;height:20px;overflow:visible;}
+.c2p-pv-volbtn .vv-body{fill:rgba(255,255,255,.85);}
+.c2p-pv-volbtn .vv-w1,.c2p-pv-volbtn .vv-w2,.c2p-pv-volbtn .vv-mute{fill:none;
+stroke:rgba(255,255,255,.85);stroke-width:1.8;stroke-linecap:round;opacity:0;}
+.c2p-pv-volbox[data-v="0"] .vv-mute{opacity:1;}
+.c2p-pv-volbox[data-v="1"] .vv-w1{opacity:1;}
+.c2p-pv-volbox[data-v="2"] .vv-w1{opacity:1;}
+.c2p-pv-volbox[data-v="2"] .vv-w2{opacity:.5;}
+.c2p-pv-volbox[data-v="3"] .vv-w1{opacity:1;}
+.c2p-pv-volbox[data-v="3"] .vv-w2{opacity:1;}
+.c2p-pv-volbar{position:absolute;left:-8px;bottom:26px;width:38px;height:116px;display:none;
+align-items:center;justify-content:center;background:rgba(18,18,22,.92);border-radius:7px;
+box-shadow:0 4px 14px rgba(0,0,0,.35);padding:10px 0;z-index:6;}
+.c2p-pv-volbox:hover .c2p-pv-volbar,.c2p-pv-volbox.flash .c2p-pv-volbar{display:flex;}
+.c2p-pv-vol{writing-mode:vertical-lr;direction:rtl;width:16px;height:88px;margin:0;
+accent-color:#3b82f6;cursor:pointer;background:transparent;border:0;}
+.c2p-pv-vol::-webkit-slider-runnable-track{width:5px;border-radius:3px;background:rgba(255,255,255,.25);}
+.c2p-pv-vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+background:#3b82f6;margin-left:-3.5px;}
+
+/* ---- CD2 播放器窗口化（实验，v2.4.0）----
+   把全屏 .mc-player 压成浮窗；位置/尺寸由 --c2p-win-* 变量驱动（settings 记忆）。
+   恢复滚动：CD2 全屏播放时把 body 锁了，小窗模式下放开，让页面能继续浏览 */
+body:has(.mc-player.c2p-win){overflow:auto!important;}
+/* 小窗时把书签刻度/快捷打点提到浮窗之上（它们的 z-index 原本低于 .mc-player） */
+body:has(.mc-player.c2p-win) .c2p-bm-bar,
+body:has(.mc-player.c2p-win) .c2p-bm-quick,
+body:has(.mc-player.c2p-win) .c2p-pbtn{z-index:2147483012!important;}
+.mc-player.c2p-win{position:fixed!important;left:var(--c2p-win-x,auto);top:var(--c2p-win-y,auto);
+right:auto!important;bottom:auto!important;width:var(--c2p-win-w,560px)!important;height:var(--c2p-win-h,316px)!important;
+border-radius:10px!important;overflow:hidden!important;
+box-shadow:0 10px 34px rgba(0,0,0,.45)!important;border:.5px solid var(--c2p-bd,#38383A)!important;}
+.mc-player.c2p-win video,.mc-player.c2p-win canvas{object-fit:contain!important;}
+/* 画面区可直接按住拖动移动窗口（超 6px 才算拖，不干扰 CD2 的点击/暂停）；拖动时光标 */
+.mc-player.c2p-win-drag{cursor:grabbing!important;}
+.mc-player.c2p-win:not(.c2p-win-drag){cursor:default;}
+/* 窗口化切换按钮：左上角关闭按钮的正下方（右边是视频名称区 .pl-titles，会盖住按钮），
+   同款圆形风格；控制条闲置隐藏时（.pl-root.pl-hidden）跟着隐藏 */
+.c2p-win-tg{position:absolute;top:60px;left:22px;z-index:2147483010;width:40px;height:40px;
+border-radius:50%;border:0.666667px solid rgba(255,255,255,.12);padding:0;
+background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer;
+user-select:none;transition:opacity .25s,background .15s;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;
+display:flex;align-items:center;justify-content:center;}
+.c2p-win-tg:hover{background:rgba(255,255,255,.2);}
+/* 控制条闲置隐藏时按钮视觉淡出（不挡画面），但保留可点：鼠标悬停到按钮上
+   即刻显形（物理点击前必然先 hover，不会误点隐形按钮）——v2.4.5 用
+   pointer-events:none 把按钮整个禁用，CD2 隐藏控制条的几秒里点它全部落空 */
+.mc-player:has(.pl-root.pl-hidden) .c2p-win-tg{opacity:0;}
+.mc-player:has(.pl-root.pl-hidden) .c2p-win-tg:hover{opacity:1;background:rgba(255,255,255,.2);}
+/* 右下角缩放把手，同样跟随控制条隐藏（hover 显形可拖） */
+.c2p-win-rz{position:absolute;right:0;bottom:0;width:18px;height:18px;z-index:2147483010;
+cursor:nwse-resize;opacity:.5;transition:opacity .15s;}
+.c2p-win-rz:hover{opacity:1;}
+.mc-player:has(.pl-root.pl-hidden) .c2p-win-rz{opacity:0;}
+.mc-player:has(.pl-root.pl-hidden) .c2p-win-rz:hover{opacity:1;}
+.c2p-win-rz::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;
+border-right:2px solid #fff;border-bottom:2px solid #fff;border-radius:1px;
+filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));}
+.c2p-pv-rate,.c2p-pv-loop,.c2p-pv-pip{height:26px;min-width:32px;padding:0 7px;border:0;border-radius:13px;
+background:rgba(255,255,255,.1);color:#fff;font-size:11.5px;line-height:1;cursor:pointer;
+flex:0 0 auto;font-family:inherit;}
+.c2p-pv-rate:hover,.c2p-pv-loop:hover,.c2p-pv-pip:hover{background:rgba(255,255,255,.22);}
+.c2p-pv-loop.on{background:rgba(10,108,245,.85);}
+.c2p-pv-sub{height:26px;min-width:32px;padding:0 7px;border:0;border-radius:13px;
+background:rgba(255,255,255,.1);color:#fff;font-size:12px;line-height:1;cursor:pointer;
+flex:0 0 auto;font-family:inherit;}
+.c2p-pv-sub:hover{background:rgba(255,255,255,.22);}
+.c2p-pv-sub.on{background:rgba(10,108,245,.85);}
+.c2p-pv-v::cue{font-size:20px;line-height:1.35;background:rgba(0,0,0,.62);color:#fff;
+text-shadow:0 1px 3px rgba(0,0,0,.9);}
+
+/* 字幕选择菜单 */
+.c2p-sub-menu{position:fixed;z-index:2147482995;width:260px;max-height:340px;display:flex;flex-direction:column;
+background:#1c1c1e;border:.5px solid rgba(255,255,255,.18);border-radius:10px;
+box-shadow:0 12px 32px rgba(0,0,0,.55);padding:6px;color:#fff;font-size:12.5px;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-sub-hd{padding:6px 8px;color:rgba(255,255,255,.5);font-size:11.5px;}
+.c2p-sub-list{overflow:auto;max-height:250px;display:flex;flex-direction:column;min-height:0;}
+.c2p-sub-item{text-align:left;padding:7px 9px;border:0;border-radius:6px;background:transparent;
+color:#fff;font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+font-family:inherit;flex:0 0 auto;}
+.c2p-sub-item:hover{background:rgba(255,255,255,.12);}
+.c2p-sub-tip{padding:8px 9px;color:rgba(255,255,255,.42);}
+.c2p-sub-local{margin-top:4px;padding:8px 9px;border:0;border-top:.5px solid rgba(255,255,255,.14);
+background:transparent;color:#4dabf7;font-size:12.5px;cursor:pointer;text-align:left;font-family:inherit;}
+.c2p-sub-local:hover{background:rgba(77,171,247,.14);}
+.c2p-pv.c2p-pv-small .c2p-pv-v{cursor:grab;}
+.c2p-pv-time{font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.85);min-width:92px;}
+/* 拖动预览时目标时间高亮 */
+.c2p-pv-time.scrubbing{color:#fbbf24;font-weight:500;}
+.c2p-pv-track{position:relative;flex:1;height:18px;cursor:pointer;touch-action:none;}
+.c2p-pv-track::before{content:"";position:absolute;left:0;right:0;top:8px;height:3px;
+background:rgba(255,255,255,.22);border-radius:2px;}
+.c2p-pv-buf{position:absolute;left:0;top:8px;height:3px;background:rgba(255,255,255,.4);border-radius:2px;width:0;}
+.c2p-pv-prog{position:absolute;left:0;top:8px;height:3px;background:#3b82f6;border-radius:2px;width:0;}
+/* 进度条把手：hover 或拖动时出现，位置由 --c2p-scrub-x（百分比）驱动 */
+.c2p-pv-track::after{content:"";position:absolute;top:5px;left:var(--c2p-scrub-x,0%);width:9px;height:9px;
+margin-left:-4.5px;border-radius:50%;background:#3b82f6;opacity:0;transition:opacity .15s,width .1s,height .1s;
+pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5);}
+.c2p-pv-track:hover::after,.c2p-pv-track.scrub::after{opacity:1;width:11px;height:11px;margin-left:-5.5px;top:4px;}
+.c2p-pv-track:hover .c2p-pv-prog,.c2p-pv-track.scrub .c2p-pv-prog{height:5px;top:7px;}
+.c2p-pv-marks{position:absolute;left:0;right:0;top:0;height:18px;}
+.c2p-pv-mark{position:absolute;top:2px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;
+background:#f59e0b;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.55);}
+.c2p-pv-mark:hover{transform:scale(1.45);}
+.c2p-pv-tip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:13px;
+background:rgba(0,0,0,.62);padding:8px 14px;border-radius:8px;display:none;max-width:70%;text-align:center;}
+.c2p-pv-tip:not(:empty){display:block;}
+
+.c2p-toast{position:fixed;left:50%;bottom:80px;transform:translate(-50%,10px);z-index:2147483000;
+padding:8px 16px;border-radius:18px;background:rgba(30,30,34,.92);color:#fff;font-size:12.5px;
+opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;}
+.c2p-toast.on{opacity:1;transform:translate(-50%,0);}

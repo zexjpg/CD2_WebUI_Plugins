@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # build 内含两道静态门禁：check-imports（自由变量/单例引用）与 check-build（header/版本/单文件/体积）
+      - run: npm run build
+
+      # 单元 + 结构 + 装载冒烟 + happy-dom 集成
+      - run: npm test

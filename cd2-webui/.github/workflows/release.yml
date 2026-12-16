@@ -1,0 +1,47 @@
+name: release
+
+# 推 tag vX.Y.Z 触发：跑完整门禁 → 更新根目录更新文件 → 创建草稿 Release（人工确认后发布）
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run ci
+
+      # 保持旧更新链路：@updateURL 指向仓库根目录 CD2_WebUI_Plugins.js，文件名与路径不能变
+      - name: Copy build output to repo root
+        run: cp dist/CD2_WebUI_Plugins.user.js CD2_WebUI_Plugins.js
+
+      - name: Commit update file to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add CD2_WebUI_Plugins.js
+          git diff --cached --quiet || git commit -m "chore(release): update CD2_WebUI_Plugins.js [skip ci]"
+          git push origin HEAD:main
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            dist/CD2_WebUI_Plugins.user.js
+            dist/CD2_WebUI_Plugins.meta.js
+            CD2_WebUI_Plugins.js

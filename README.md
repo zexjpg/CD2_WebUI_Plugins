@@ -2,6 +2,8 @@
 
 给 [CloudDrive2](https://github.com/CleanCloud/CloudDrive2)（CD2）网页端加一套**播放列表收藏夹 + 视频书签**的油猴脚本。一个脚本同时适配 CD2 的**新版**（核心 1.2.x）与**旧版**（核心 1.1.x）网页界面，自动探测分流。
 
+> **当前版本 v3.0.0**：架构重构线（Vite + 模块化源码），功能与数据格式兼容 v2.5.0，可直接覆盖升级。源码、测试、最新文档见 [`cd2-webui/`](./cd2-webui/)。
+
 ![预览](预览-新版播放器书签效果.png)
 
 ## 功能
@@ -56,9 +58,26 @@
 
 直链代理流：占位符模板（1.2.x）按 `buildDirect` 构造；直连式模板（1.1.x 本地盘/网盘）统一重写为 `/static/http/<host>/false` 代理路径。浏览器放不了的格式走 CD2 的 wasm 解码（局域网 http 下无 WebCodecs 硬解，1080p 以上走 MSE，属正常）。
 
+## 项目结构（v3.0.0 起）
+
+| 路径 | 说明 |
+| --- | --- |
+| [`CD2_WebUI_Plugins.js`](./CD2_WebUI_Plugins.js) | **发布脚本**（供油猴安装/自动更新，脚本头部 `@updateURL` 指向此文件），由 `cd2-webui/dist` 构建产物复制而来 |
+| [`cd2-webui/`](./cd2-webui/) | 重构源码工程（Vite + vite-plugin-monkey，纯 JS）：`src/` 模块化源码、`tests/` 自动化测试、`docs/` 开发文档、`dist/` 构建产物 |
+| [`DEVELOPMENT-MERGED.md`](./DEVELOPMENT-MERGED.md) | v2.5.0 单文件时代的逆向知识存档（DOM 契约、直链分流、wasm 时序、历史坑）——仍值得读 |
+
 ## 开发文档
 
-细节（架构、模块分工、GRPC/直链分流、调试方法、已知坑）见 [`DEVELOPMENT-MERGED.md`](./DEVELOPMENT-MERGED.md)。`console` 里可用 `window.__CD2PL_DBG` 查看脚本内部状态。
+- 新版源码、架构、测试、发布说明与文档索引见 [`cd2-webui/README.md`](./cd2-webui/README.md)。
+- 关键文档：[架构](./cd2-webui/docs/architecture.md) · [适配器](./cd2-webui/docs/adapters.md) · [测试](./cd2-webui/docs/testing.md) - [发布与回滚](./cd2-webui/docs/release.md) · [待真机验证清单](./cd2-webui/docs/PENDING-TESTS.md) · [ADR](./cd2-webui/docs/adr/)。
+- v2.5.0 单文件时代的逆向细节（CD2 DOM 契约、GRPC/直链分流、调试方法、历史坑）见 [`DEVELOPMENT-MERGED.md`](./DEVELOPMENT-MERGED.md)。
+- `console` 里可用 `window.__CD2PL_DBG` 查看内部状态，`window.__CD2PL_DBG.stop()` 可释放轮询/观察者。
+
+## 构建与发布
+
+在 `cd2-webui/` 下：`npm install` → `npm run ci`（构建+测试）→ 产物在 `dist/`。发布时把 `dist/CD2_WebUI_Plugins.user.js` 复制为仓库根目录的 `CD2_WebUI_Plugins.js`（保持 `@updateURL` 指向的文件名与路径不变），详见 [`cd2-webui/docs/release.md`](./cd2-webui/docs/release.md)。
+
+当前发布版本：**3.0.0**（架构重构，数据格式兼容 2.5.0，可直接覆盖升级）。
 
 ## 许可
 

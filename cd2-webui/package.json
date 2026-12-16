@@ -1,0 +1,28 @@
+{
+  "name": "cd2-webui-plugins",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "description": "CloudDrive2 网页端播放列表收藏夹 + 视频书签 + 内置播放器（JavaScript 重构版）",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/check-imports.mjs && vite build && node scripts/check-build.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ci": "npm run build && npm test",
+    "release": "npm run ci",
+    "check:build": "node scripts/check-build.mjs",
+    "check:imports": "node scripts/check-imports.mjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4",
+    "vite": "^8.0.11",
+    "vite-plugin-monkey": "^8.1.1",
+    "vitest": "^5.1.2"
+  }
+}

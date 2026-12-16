@@ -1,4 +1,15 @@
-# CD2 播放列表 · 全版本合并 · 开发文档
+> **⚠️ 这是 v2.5.0 单文件时代的开发文档（历史存档）。**
+> 自 v3.0.0 起脚本已重构为 Vite + 模块化源码，源码与最新文档全部在 [`cd2-webui/`](./cd2-webui/)：
+> - 架构与开发约定：[`cd2-webui/docs/architecture.md`](./cd2-webui/docs/architecture.md)
+> - 发布产物与更新链路：[`cd2-webui/docs/release.md`](./cd2-webui/docs/release.md)
+> - 文档总索引：[`cd2-webui/README.md`](./cd2-webui/README.md)
+>
+> 下面内容仍是**极有价值的逆向知识**（CD2 DOM 契约、直链分流、wasm 时序、各版本坑），
+> 重构代码完全继承这些结论，所以原文保留。但"模块清单""单文件结构"等描述对应旧的 v2.5.0 脚本，看新结构请以上面的文档为准。
+
+---
+
+# CD2 播放列表 · 全版本合并 · 开发文档（v2.5.0 历史存档）
 
 对应脚本 `cd2-playlist-merged.user.js`。一个脚本同时适配 CloudDrive2 新旧两版网页界面（WEBUI 3.1.x / 3.2.x），启动时探针自动选模式。本文档只写合并版自己的结构；两版界面各自的逆向结论见 `DEVELOPMENT-V2.md`（新版）和 `DEVELOPMENT.md`（旧版），合并版完全继承。
 
