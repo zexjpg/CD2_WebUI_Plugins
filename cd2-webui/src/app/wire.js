@@ -24,6 +24,7 @@ import { createInspectPanel } from '../features/inspect/panel.js';
 import { createPlaybackPanel } from '../playback/panel.js';
 import { createToast } from '../features/toast/toast.js';
 import { createResumeTip } from '../features/resume-tip/resume-tip.js';
+import { createMoviePreview } from '../features/movie-preview/controller.js';
 import { createBookmarkEditor } from '../features/editors/bookmark-editor.js';
 import { createItemEditor } from '../features/editors/item-editor.js';
 import { createSubtitles } from '../player/builtin/subtitles.js';
@@ -142,6 +143,7 @@ export function start() {
   // 方法之间用 this.xxx 互调，合并后 this 仍指向 UI，行为与原单一对象完全一致。
   const uiCtx = {
     Store, CD2, Toast, NP, Player, PlayerOld, Exporter, GRPC, BmEditor, ItemEditor, TEMPLATE,
+    MoviePreview: null,           // 7.6 才构造（要 PlayerView），构造后补进 uiCtx；bind() 在 boot 才跑
     PlayerView: playerViewRef,   // 惰性引用：PlayerView 在 7.5 才定义
     getNewUi: () => mode.newUi       // 界面模式在 boot 里才由探针确定，不能按值传
   };
@@ -173,6 +175,17 @@ export function start() {
   );
 
   /* ==================================================================
+   * 7.6 悬停预览影片信息（仅新版界面；boot 里 UI 挂载后再 mount 浮层）
+   * ================================================================== */
+  // 放在 PlayerView 之后构造：浮层里的「▶ 播放」/ 无 NFO 文件清单里的视频链接
+  // 用 PlayerView.open 临时单集播放。uiCtx 已建好，这里补上引用（drawer bind() 在 boot 才跑）。
+  const MoviePreview = createMoviePreview({
+    Store, GRPC, CD2, Toast, PlayerView,
+    isNewUi: () => mode.newUi
+  });
+  uiCtx.MoviePreview = MoviePreview;
+
+  /* ==================================================================
    * 8. 模板
    * ================================================================== */
   // 模板已抽到 features/drawer/template.js；装配提前到顶部（UI 构造时要用）
@@ -187,7 +200,7 @@ export function start() {
    * ================================================================== */
   const boot = createBoot({
     Store, CD2, UI, Player, PlayerOld, Cd2Win, LegacyViewer, PlayerView,
-    Exporter, BmEditor, ItemEditor, Toast, STYLE, hookPlayerScript, debounce
+    Exporter, BmEditor, ItemEditor, Toast, MoviePreview, STYLE, hookPlayerScript, debounce
   });
 
   if (document.readyState === 'loading') {

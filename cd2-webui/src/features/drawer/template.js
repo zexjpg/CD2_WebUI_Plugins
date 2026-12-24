@@ -7,13 +7,23 @@ export const DRAWER_TEMPLATE = `
   <div class="c2p-grip" title="拖动调整大小"></div>
   <header class="c2p-hd">
     <span class="c2p-title">播放列表</span>
+    <button class="c2p-mp-cfg" type="button" title="影片预览设置">⚙</button>
     <button class="c2p-pin" type="button" title="钉住">钉</button>
     <button class="c2p-x" type="button" title="关闭">×</button>
   </header>
+  <div class="c2p-mp-cfgpanel">
+    <div class="c2p-mp-cfgrow c2p-mp-cfgrow-on"><label class="c2p-mp-cfgon" title="鼠标停在文件夹行上预览影片信息（读取同目录 .nfo 与本地海报；没有 .nfo 时显示文件清单）。有缓存立即显示，无缓存停留触发延时后读取。仅新版界面（核心 1.2.x）有效。"><input type="checkbox" class="c2p-mp-on"> 启用悬停预览影片信息</label></div>
+    <div class="c2p-mp-cfgrow"><span class="c2p-mp-cfgk">触发延时</span><input type="number" class="c2p-mp-delay" min="0" max="5000" step="50" title="无缓存时鼠标停留多久才开始读取"><span class="c2p-mp-cfgu">ms</span></div>
+    <div class="c2p-mp-cfgrow"><span class="c2p-mp-cfgk">隐藏延时</span><input type="number" class="c2p-mp-hidedelay" min="0" max="5000" step="50" title="鼠标离开行/浮层后多久隐藏"><span class="c2p-mp-cfgu">ms</span></div>
+    <div class="c2p-mp-cfgrow"><span class="c2p-mp-cfgk">缓存有效期</span><input type="number" class="c2p-mp-ttl" min="1" max="90" step="1" title="超过后视为无缓存，重新读取"><span class="c2p-mp-cfgu">天</span></div>
+    <div class="c2p-mp-cfgrow"><span class="c2p-mp-cfgk">缓存上限</span><input type="number" class="c2p-mp-max" min="10" max="5000" step="10" title="超过后自动淘汰最旧的缓存"><span class="c2p-mp-cfgu">条</span></div>
+    <div class="c2p-mp-cfgrow c2p-mp-cfgstat"><span class="c2p-mp-stats">缓存：读取中…</span><button class="c2p-mp-clear" type="button">清空缓存</button></div>
+    <div class="c2p-tip">有缓存立即显示；无缓存才等触发延时后读取。缓存存在浏览器本地（IndexedDB：cd2pl_mip）；点浮层里的「↻ 刷新」可强制重读当前文件夹。</div>
+  </div>
   <label class="c2p-topbar" title="勾选：点列表/书签用内置播放器（脚本自带的简易播放器，直接拉起、不刷新页面，跨目录也一样；浏览器放不了的格式不支持）。
 不勾：交给 CD2 自带播放器（支持全部格式和字幕/音轨），换目录时地址栏会跟着走，方便看文件在哪个目录；新版界面播放器开着时还能跨目录直接换片不刷新。
 
-令牌全自动使用网页登录状态，无需配置任何东西。文件行上绿色 ▶ = 内置播放器，蓝色 ⏵ = CD2 播放器，两者书签通用。">
+令牌全自动使用网页登录状态，无需配置任何东西。文件行上绿色 ▶ = 内置播放器，蓝色 ▶ = CD2 播放器，两者书签通用。">
     <input type="checkbox" class="c2p-use-pv"> 点击列表/书签用<b>内置播放器</b>
   </label>
   <div class="c2p-tabs">

@@ -37,6 +37,12 @@ export function createDefaultSettings(credOrigin) {
     // CD2 播放器窗口化（仅新版界面；把全屏 .mc-player 压成浮窗）
     cd2WinMode: false,
     cd2WinRect: null,
+    // 悬停预览影片信息（仅新版界面）：鼠标停在文件夹行上读取同目录 .nfo + 本地海报
+    moviePreview: true,
+    moviePreviewDelay: 500,      // 无缓存时悬停多久才开始读取（毫秒）
+    moviePreviewHideDelay: 200,  // 鼠标离开行/浮层后多久隐藏（毫秒）
+    moviePreviewCacheDays: 7,    // 预览缓存有效期（天）
+    moviePreviewCacheMax: 999,   // 预览缓存条数上限（超出淘汰最旧）
     // 展开过书签的条目 id（保持展开状态，刷新不收起）
     openBm: []
   };

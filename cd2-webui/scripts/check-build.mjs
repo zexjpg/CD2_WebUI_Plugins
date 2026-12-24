@@ -34,8 +34,11 @@ if (!headerMatch) {
   requireLine(/^\/\/ @include\s+\/\^https\?/m, '@include 正则');
   requireLine(/^\/\/ @grant\s+none\s*$/m, '@grant none');
   requireLine(/^\/\/ @run-at\s+document-start\s*$/m, '@run-at document-start');
-  requireLine(/^\/\/ @updateURL\s+https:\/\/raw\.githubusercontent\.com\//m, '@updateURL');
-  requireLine(/^\/\/ @downloadURL\s+https:\/\/raw\.githubusercontent\.com\//m, '@downloadURL');
+  // 更新地址：3.2.1 起是 GitHub Release 最新版资产（releases/latest/download/CD2_WebUI_Plugins.user.js）；
+  // 更早版本是 raw.githubusercontent.com 的根 CD2_WebUI_Plugins.js —— 两种都认
+  const UPDATE_RE = /^\/\/ @(updateURL|downloadURL)\s+https:\/\/(raw\.githubusercontent\.com|github\.com\/zexjpg\/CD2_WebUI_Plugins\/releases\/)/m;
+  requireLine(UPDATE_RE, '@updateURL');
+  requireLine(UPDATE_RE, '@downloadURL');
 
   if (header.includes('@grant      none') && !header.includes('@grant        none')) {
     // 插件默认对齐宽度不同，不强制；只要语义正确即可

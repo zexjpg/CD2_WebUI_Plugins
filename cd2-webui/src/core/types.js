@@ -61,6 +61,11 @@
  * @property {number} uiOpacity
  * @property {boolean} cd2WinMode
  * @property {{x:number,y:number,w:number,h:number}|null} cd2WinRect
+ * @property {boolean} moviePreview
+ * @property {number} moviePreviewDelay
+ * @property {number} moviePreviewHideDelay
+ * @property {number} moviePreviewCacheDays
+ * @property {number} moviePreviewCacheMax
  * @property {string[]} openBm
  * @property {number} [v]
  */

@@ -107,6 +107,12 @@ export function createGrpcClient({ store, loc = location, ls = localStorage }) {
               else if (f3 === 2 && t3 === 'b') c.host = dec.decode(v3);
             }
             f.cloud = c;
+          } else if (f2 === 10 && t2 === 'b') {
+            // 100px 缩略图 URL（115 等云盘是带签名的 thumb.115.com 链接；本地盘可能为空）
+            f.thumb = dec.decode(v2);
+          } else if (f2 === 11 && t2 === 'b') {
+            // 1440px 大缩略图 URL（CD2 属性面板的海报图就用它）
+            f.thumbBig = dec.decode(v2);
           }
         }
         if (f.name) out.push(f);
@@ -121,6 +127,25 @@ export function createGrpcClient({ store, loc = location, ls = localStorage }) {
         if (fn === 1 && t === 'b') return dec.decode(v);
       }
       return '';
+    },
+
+    // 读文件内容（NFO 等小文本）：模板 → 代理直链 → fetch 带 Range 只取前 maxBytes 字节。
+    // 新版界面（1.2.x）返回占位符模板，直连式模板同样重写成代理流；返回 Uint8Array。
+    async readBytes(path, { maxBytes = 262144, signal } = {}) {
+      const rel = this.abs(path);
+      const tpl = await this.templateUrl(rel);
+      if (!tpl) throw new Error('拿不到直链模板');
+      let url = tpl;
+      if (tpl.indexOf('{SCHEME}') >= 0 && tpl.indexOf('{HOST}') >= 0) url = this.buildDirect(tpl);
+      else url = rewriteProxyTemplate(tpl, loc) || tpl;
+      const r = await fetch(url, {
+        headers: { Range: 'bytes=0-' + (Math.max(1, maxBytes) - 1) },
+        signal
+      });
+      if (!r || !r.ok) {
+        throw new Error('读取文件失败' + (r && r.status ? '（HTTP ' + r.status + '）' : ''));
+      }
+      return new Uint8Array(await r.arrayBuffer());
     },
 
     // 绝对逻辑路径 -> 相对 token 根目录的路径

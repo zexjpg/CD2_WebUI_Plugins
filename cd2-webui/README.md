@@ -4,13 +4,14 @@
 一个脚本同时适配新版（核心 1.2.x）和旧版（核心 1.1.x）WebUI。
 
 > 这是 3.0 重构线（Vite 打包、模块化源码）的仓库。行为与数据格式兼容 2.5.0 原版，可直接覆盖升级。
+> 3.1.0 新增「悬停预览影片信息」（新版界面）：鼠标停在文件夹行上读同目录 `.nfo` + 本地海报，无 `.nfo` 显示文件清单；独立缓存库 `cd2pl_mip`（默认 7 天 / 999 条）；开关与配置都在头部 ⚙ 面板（3.1.1 起开关也移入面板）。3.2.0 起：预览浮层底部「▶ 播放」与无 NFO 文件清单里的视频链接（mp4/m4v/webm/mkv/mov）用内置播放器临时单集播放。
 
 ---
 
 ## 安装
 
 1. 安装 [Tampermonkey](https://www.tampermonkey.net/) 或 ScriptCat。
-2. 安装脚本：`dist/CD2_WebUI_Plugins.user.js`（发布版在仓库根目录 `CD2_WebUI_Plugins.js`，`@updateURL` 指向它，装一次以后自动更新）。
+2. 安装脚本：Release 最新版资产 [`CD2_WebUI_Plugins.user.js`](https://github.com/zexjpg/CD2_WebUI_Plugins/releases/latest/download/CD2_WebUI_Plugins.user.js)（`@updateURL` 指向它，装一次以后自动更新；仓库根目录 `CD2_WebUI_Plugins.js` 为同一构建的源码提交副本）。
 3. 打开 CloudDrive2 网页端（支持端口 `19798 / 19799 / 29798 / 29799`，http/https 都行）。
 4. 右下角出现悬浮球即加载成功；控制台有 `[CD2PL·M] vX.Y.Z 界面模式：…` 一行。
 
@@ -26,6 +27,7 @@
 | 导出页签 | WebDAV / 本地路径两种模板生成地址；导出 m3u（可带书签章节、可只含有效条目）；导出/导入 JSON（全量包或单列表） |
 | 检测页签 | 用同源 WebDAV HEAD 批量检测失效条目，可一键清理；支持前缀批量替换 |
 | 设置（导出页内） | 界面主题/透明度、书签带偏移、内置播放器开关、书签带显示等 |
+| 悬停预览影片信息（新版界面） | 鼠标停在文件夹行上：有缓存立即显示，无缓存 0.5 秒后读 `.nfo` + 本地海报（无 `.nfo` 显示文件清单，最多 10 条超出用「…」）；鼠标可移入浮层滚动/选字/点按钮，移开隐藏；底部「▶ 播放」用内置播放器临时播放 NFO 对应视频，文件清单里可播视频（mp4/m4v/webm/mkv/mov）为链接可直接播放；开关与设置都在头部 ⚙ 面板（启用开关、触发/隐藏延时、缓存有效期/上限、清空缓存） |
 
 **播放**
 
@@ -44,7 +46,7 @@ npm run ci         # build + test（CI 同款）
 ```
 
 - 纯 JavaScript（ESM 源码，无 TypeScript），产物是**单文件**油猴脚本，不压缩（便于对照），CSS 压缩后内联。
-- `@grant none`、`@run-at document-start`、`@include` 正则、`updateURL/downloadURL` 都保持不变。
+- `@grant none`、`@run-at document-start`、`@include` 正则保持不变；`updateURL/downloadURL` 自 3.2.1 起指向 `https://github.com/zexjpg/CD2_WebUI_Plugins/releases/latest/download/CD2_WebUI_Plugins.user.js`（每次发版必须上传同名资产）。
 - 版本号单一来源：`package.json` → 构建注入 `__APP_VERSION__` → 运行时 `VERSION`，`check-build.mjs` 强制校验一致。
 
 ### 目录
@@ -60,7 +62,7 @@ src/
 │  ├─ new-ui/              decoder-hook / facade(NP) / places / window-mode / bookmark-band / band-view
 │  ├─ legacy/              viewer（findVideo + sliderShim）/ bookmark-band / band-view
 │  └─ builtin/             自建播放器：player / bindings / controls / subtitles
-├─ features/               抽屉、列表、导出、检测、编辑器、Toast、续播提示
+├─ features/               抽屉、列表、导出、检测、编辑器、Toast、续播提示、movie-preview（悬停预览影片信息）
 ├─ playback/               播放路由：router + controllers（builtin / cd2-new / cd2-legacy）+ helpers + panel
 └─ styles/index.css        样式（?inline 导入）
 scripts/                   check-build / check-imports / parity-diff

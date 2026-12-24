@@ -6,8 +6,10 @@ const pkg = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
 );
 
+// 更新地址：GitHub Release 最新版的资产（3.2.1 起改到这里；每次发版必须给新 Release 上传同名资产
+// CD2_WebUI_Plugins.user.js，否则 latest/download 取不到文件、自动更新断掉）
 const UPDATE_URL =
-  'https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/CD2_WebUI_Plugins.js';
+  'https://github.com/zexjpg/CD2_WebUI_Plugins/releases/latest/download/CD2_WebUI_Plugins.user.js';
 
 // https://vitejs.dev/config/
 export default defineConfig({

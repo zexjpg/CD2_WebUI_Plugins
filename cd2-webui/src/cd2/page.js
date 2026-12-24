@@ -111,13 +111,20 @@ export function createCd2Page({ store, grpc, getUi }) {
 
     // 给每一行注入 ＋
     decorateRows() {
-      // 绿色 ▶ 跟随顶部勾选框；蓝色 ⏵（CD2 播放器）恒显示
+      // 绿色 ▶ 跟随顶部勾选框；蓝色 ▶（CD2 播放器）恒显示
       const canPlay = store.settings.useBuiltinPlayer && grpc.has();
 
       this.rows().forEach((row) => {
+        // 目录行：不打播放/收藏按钮，只打标记给「悬停预览影片信息」用
+        // （data-c2p-dir 表示可悬停的文件夹行，data-c2p-name 是它的显示名）
+        if (row.isDir) {
+          row.el.dataset.c2pDir = '1';
+          if (row.el.dataset.c2pName !== row.name) row.el.dataset.c2pName = row.name;
+          return;
+        }
         if (row.el.dataset.plDecorated) return;
-        // 目录和不可播的文件不加按钮
-        if (row.isDir || !isMedia(row.name)) return;
+        // 不可播的文件不加按钮
+        if (!isMedia(row.name)) return;
 
         row.el.dataset.plDecorated = '1';
         row.el.classList.add('c2p-row');
@@ -142,12 +149,12 @@ export function createCd2Page({ store, grpc, getUi }) {
           row.el.appendChild(pb);
         }
 
-        // 蓝色 ⏵：CD2 自带播放器（全部格式，字幕/音轨/硬解；跨目录由脚本直链换片）
+        // 蓝色 ▶：CD2 自带播放器（全部格式，字幕/音轨/硬解；跨目录由脚本直链换片）
         const cb = document.createElement('button');
         cb.className = 'c2p-play2';
         cb.type = 'button';
         cb.title = '用 CD2 播放器播放（支持全部格式，书签同样可用）';
-        cb.textContent = '⏵';
+        cb.textContent = '▶';
         const stop2 = (e) => { e.stopPropagation(); };
         cb.addEventListener('mousedown', stop2);
         cb.addEventListener('pointerdown', stop2);

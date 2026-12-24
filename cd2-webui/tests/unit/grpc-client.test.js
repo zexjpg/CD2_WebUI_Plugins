@@ -112,3 +112,82 @@ describe('grpc client: 路径换算', () => {
     expect(g.toRoot('/other/b.mp4')).toBe('/other/b.mp4');
   });
 });
+
+describe('grpc client: getSubFiles 缩略图字段', () => {
+  let originalFetch;
+  beforeEach(() => { originalFetch = global.fetch; });
+  afterEach(() => { global.fetch = originalFetch; });
+
+  it('解析字段 10（thumb）与 11（thumbBig）', async () => {
+    const { vi, cat } = await import('../../src/core/grpc/codec.js');
+    const entry = cat(
+      str(2, 'poster.jpg'),
+      str(3, '/mnt/a/poster.jpg'),
+      cat(vi((4 << 3) | 0), vi(123)),
+      str(10, 'https://thumb.example/100'),
+      str(11, 'https://thumb.example/1440')
+    );
+    const msg = str(1, 'x'); // 占位，真实响应是 field1=entry
+    // 响应体：field 1 (len) = entry
+    const bodyMsg = cat(vi((1 << 3) | 2), vi(entry.length), entry);
+    global.fetch = vimock.fn(async () => ({
+      headers: { get: () => null },
+      arrayBuffer: async () => frame(bodyMsg).buffer
+    }));
+    const g = createGrpcClient({ store: { settings: {} }, loc: LOC, ls: fakeStorage({ cd_token: TOKEN }) });
+    const files = await g.getSubFiles('/mnt/a');
+    expect(msg.length).toBeGreaterThan(0);
+    expect(files.length).toBe(1);
+    expect(files[0]).toMatchObject({
+      name: 'poster.jpg',
+      path: '/mnt/a/poster.jpg',
+      size: 123,
+      thumb: 'https://thumb.example/100',
+      thumbBig: 'https://thumb.example/1440'
+    });
+  });
+});
+
+describe('grpc client: readBytes', () => {
+  let originalFetch;
+  beforeEach(() => { originalFetch = global.fetch; });
+  afterEach(() => { global.fetch = originalFetch; });
+
+  it('模板 → 代理直链 → 带 Range 取字节', async () => {
+    const calls = [];
+    global.fetch = vimock.fn(async (url, opts) => {
+      calls.push({ url, opts });
+      if (String(url).includes('GetDownloadUrlPath')) {
+        return {
+          headers: { get: (h) => (h === 'grpc-status' ? '0' : null) },
+          arrayBuffer: async () => frame(str(1, '/static/{SCHEME}/{HOST}/false/a.nfo?sign=s')).buffer
+        };
+      }
+      return {
+        ok: true,
+        status: 206,
+        arrayBuffer: async () => new TextEncoder().encode('<movie><title>T</title></movie>').buffer
+      };
+    });
+    const g = createGrpcClient({ store: { settings: {} }, loc: LOC, ls: fakeStorage({ cd_token: TOKEN }) });
+    const bytes = await g.readBytes('/mnt/a/a.nfo');
+    expect(new TextDecoder().decode(bytes)).toContain('<title>T</title>');
+    const get = calls.find((c) => !String(c.url).includes('GetDownloadUrlPath'));
+    expect(get.url).toBe('/static/http/localhost:19798/false/a.nfo?sign=s');
+    expect(get.opts.headers.Range).toBe('bytes=0-262143');
+  });
+
+  it('HTTP 非 2xx 抛错', async () => {
+    global.fetch = vimock.fn(async (url) => {
+      if (String(url).includes('GetDownloadUrlPath')) {
+        return {
+          headers: { get: (h) => (h === 'grpc-status' ? '0' : null) },
+          arrayBuffer: async () => frame(str(1, '/static/{SCHEME}/{HOST}/false/a.nfo')).buffer
+        };
+      }
+      return { ok: false, status: 404 };
+    });
+    const g = createGrpcClient({ store: { settings: {} }, loc: LOC, ls: fakeStorage({ cd_token: TOKEN }) });
+    await expect(g.readBytes('/mnt/a/a.nfo')).rejects.toThrow('404');
+  });
+});

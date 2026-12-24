@@ -10,7 +10,7 @@ import { mode } from './mode.js';
 
 export function createBoot({
   Store, CD2, UI, Player, PlayerOld, Cd2Win, LegacyViewer, PlayerView,
-  Exporter, BmEditor, ItemEditor, Toast, STYLE, hookPlayerScript, debounce
+  Exporter, BmEditor, ItemEditor, Toast, MoviePreview, STYLE, hookPlayerScript, debounce
 }) {
   // 生命周期句柄：boot 里起的所有轮询和观察者都记下来，stop() 统一释放
   let intervals = [];
@@ -23,6 +23,7 @@ export function createBoot({
     intervals = [];
     for (const mo of observers) { try { mo.disconnect(); } catch (e) { /* 已断开 */ } }
     observers = [];
+    if (MoviePreview) { try { MoviePreview.destroy(); } catch (e) { /* 忽略 */ } }
   }
 
   // 版本探针：/public/media/cd-player.js 是 WEBUI 3.2.x（核心 1.2.x）才有的新版网页
@@ -86,6 +87,10 @@ export function createBoot({
       if (stopped) return;
 
       if (mode.newUi) {
+        // 悬停预览影片信息（仅新版界面；旧版冻结不启用）
+        if (MoviePreview) {
+          try { MoviePreview.mount(); } catch (e) { console.warn('[CD2PL·M] 影片预览浮层挂载失败', e); }
+        }
         // 解码器钩子：播放器脚本 cd-player.js 已经加载过就直接包；还没加载就盯着它，
         // 等 <script> 加载完成（window.CdMedia 刚写好、播放器还没开始用）再包一次
         hookPlayerScript();
@@ -117,7 +122,7 @@ export function createBoot({
 
       console.log('[CD2PL·M] v' + VERSION + ' 已加载');
       // 调试导出（console 里可查内部状态；不影响功能）
-      window.__CD2PL_DBG = { VERSION, CD2, Store, UI, Exporter, PlayerView, BmEditor, ItemEditor, Toast, Cd2Win, stop, NEW_UI: () => mode.newUi };
+      window.__CD2PL_DBG = { VERSION, CD2, Store, UI, Exporter, PlayerView, BmEditor, ItemEditor, Toast, Cd2Win, MoviePreview, stop, NEW_UI: () => mode.newUi };
     } catch (e) {
       console.error('[CD2PL·M] 启动失败', e);
       // 给用户一句能看懂的提示（控制台里有完整堆栈）

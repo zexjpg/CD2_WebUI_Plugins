@@ -3,6 +3,7 @@
 // 从 features/drawer/shell.js 拆出来的方法组：方法体逐字节搬运，
 // 通过 Object.assign 合并回原对象（this.xxx 互调语义不变）。
 import { $, $$ } from '../../core/utils/dom.js';
+import { fmtSize } from '../../core/utils/format.js';
 import { clamp, debounce } from '../../core/utils/misc.js';
 
 export function createDrawerBindings(ctx) {
@@ -175,6 +176,69 @@ export function createDrawerBindings(ctx) {
 
       // 只看有书签的条目
       $('.c2p-only-bm', r).addEventListener('change', () => this.renderLists());
+
+      // 悬停预览影片信息（仅新版界面；旧版冻结，不提供入口）
+      const mpOn = $('.c2p-mp-on', r);
+      const mpCfgBtn = $('.c2p-mp-cfg', r);
+      const mpPanel = $('.c2p-mp-cfgpanel', r);
+      const mpRef = ctx.MoviePreview || null;
+      const mpSupported = ctx.getNewUi ? ctx.getNewUi() : true;
+      if (!mpSupported) {
+        // 旧版界面不支持：连配置入口一起藏掉（开关在面板里）
+        if (mpCfgBtn) mpCfgBtn.style.display = 'none';
+      } else {
+        mpOn.checked = Store.settings.moviePreview !== false;
+        mpOn.addEventListener('change', (e) => {
+          Store.settings.moviePreview = e.target.checked;
+          Store.saveSettings();
+          if (!e.target.checked && mpRef) mpRef.hide();
+          Toast.show(e.target.checked ? '已开启悬停预览影片信息' : '已关闭悬停预览影片信息');
+        });
+
+        const bindNum = (sel, key, min, max, def) => {
+          const inp = $(sel, r);
+          if (!inp) return;
+          inp.value = Store.settings[key];
+          inp.addEventListener('change', () => {
+            let v = parseInt(inp.value, 10);
+            if (!Number.isFinite(v)) v = def;
+            v = clamp(v, min, max);
+            inp.value = v;
+            Store.settings[key] = v;
+            Store.saveSettings();
+            if (mpRef && key === 'moviePreviewCacheMax' && mpRef.trimCache) mpRef.trimCache();
+            if (key === 'moviePreviewCacheMax') refreshMpStats();
+          });
+        };
+        const refreshMpStats = async () => {
+          const st = $('.c2p-mp-stats', r);
+          if (!st) return;
+          if (!mpRef || !mpRef.cacheStats) { st.textContent = '缓存：不可用'; return; }
+          try {
+            const s = await mpRef.cacheStats();
+            st.textContent = '缓存：' + s.count + ' 条' + (s.bytes ? ' / ' + fmtSize(s.bytes) : '') +
+              '（上限 ' + Store.settings.moviePreviewCacheMax + ' 条）';
+          } catch (e) {
+            st.textContent = '缓存：读取失败';
+          }
+        };
+        bindNum('.c2p-mp-delay', 'moviePreviewDelay', 0, 5000, 500);
+        bindNum('.c2p-mp-hidedelay', 'moviePreviewHideDelay', 0, 5000, 200);
+        bindNum('.c2p-mp-ttl', 'moviePreviewCacheDays', 1, 90, 7);
+        bindNum('.c2p-mp-max', 'moviePreviewCacheMax', 10, 5000, 999);
+
+        mpCfgBtn.addEventListener('click', () => {
+          const on = !mpPanel.classList.contains('on');
+          mpPanel.classList.toggle('on', on);
+          mpCfgBtn.classList.toggle('on', on);
+          if (on) refreshMpStats();
+        });
+        $('.c2p-mp-clear', r).addEventListener('click', async () => {
+          if (mpRef && mpRef.clearCache) await mpRef.clearCache();
+          await refreshMpStats();
+          Toast.show('已清空预览缓存');
+        });
+      }
 
       // 快捷键（存引用，unmount 时能摘掉）
       this._onDocKey = (e) => {

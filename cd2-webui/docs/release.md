@@ -7,7 +7,8 @@ package.json "version"  →  vite define __APP_VERSION__  →  src/core/constant
 ```
 
 - 不要在代码里写死版本号；`scripts/check-build.mjs` 会校验产物 header 与 `package.json` 一致。
-- 版本策略：`3.0.0` 架构重构（功能/数据兼容 2.5.0）；`3.0.x` 修 bug；`3.1.0` 新功能。
+- 版本策略：`3.0.0` 架构重构（功能/数据兼容 2.5.0）；`3.0.x` 修 bug；`3.1.0` 悬停预览影片信息（新功能）；`3.1.1` 开关移入 ⚙ 面板（小改）；`3.2.0` 预览「▶ 播放」与文件清单视频链接（新功能）；`3.2.1` 行内播放按钮三角形统一为 ▶、hover 去掉 filter（修显示不一致）。
+- **用户约定（2026-12-23）**：不新增功能、只是小改或修 bug → 只升最后一位（patch，如 `3.1.0 → 3.1.1`）；加新功能才升中间位（minor）；不兼容变更升首位。
 
 ## 发布前检查（缺一不可）
 
@@ -27,11 +28,12 @@ npm version 3.0.0 --no-git-tag-version   # 或手工改 package.json
 npm run ci
 
 # 3. 发布产物
-#    dist/CD2_WebUI_Plugins.user.js  → 复制为仓库根目录 CD2_WebUI_Plugins.js（保持旧 @updateURL 不变）
+#    dist/CD2_WebUI_Plugins.user.js  → 复制为仓库根目录 CD2_WebUI_Plugins.js 一起提交
+#    并创建 GitHub Release（tag vX.Y.Z），上传 dist/CD2_WebUI_Plugins.user.js、.meta.js 资产（资产名不能改）
 #    dist/CD2_WebUI_Plugins.meta.js  → 可选，给只取元数据的客户端
 ```
 
-- `@updateURL` / `@downloadURL` 指向 `https://raw.githubusercontent.com/zexjpg/CD2_WebUI_Plugins/main/CD2_WebUI_Plugins.js`（见 `vite.config.mjs`），**文件名和路径不要改**，否则老用户的更新链路断掉。
+- `@updateURL` / `@downloadURL` 自 3.2.1 起指向 `https://github.com/zexjpg/CD2_WebUI_Plugins/releases/latest/download/CD2_WebUI_Plugins.user.js`（见 `vite.config.mjs`）：**每次新 Release 必须上传名为 `CD2_WebUI_Plugins.user.js` 的资产**，否则 latest/download 404、自动更新断掉；更早的版本用的是 raw main 的 `CD2_WebUI_Plugins.js`，根文件仍照旧提交不影响。
 - 打 tag `vX.Y.Z` 并创建 GitHub Release，附 `CD2_WebUI_Plugins.user.js`、`.meta.js` 和 sha256 校验和。
 - 推 tag 后 `.github/workflows/release.yml` 会自动跑测试、构建并创建 Release（草稿需人工确认后发布）。
 
@@ -51,7 +53,7 @@ npm run ci
 
 | 事故 | 预防 |
 |---|---|
-| 用户收不到更新 | 改了 `@updateURL` 文件名/路径；`check-build` 校验 `updateURL` 存在 |
+| 用户收不到更新 | 新 Release 没上传 `CD2_WebUI_Plugins.user.js` 资产（latest/download 404）；或改了资产名 |
 | 装上新版报 `X is not defined` | `check-imports` 已接进 build；发布前必须跑 `npm run ci` |
 | 一装就崩（TDZ） | `tests/smoke/load.test.js` |
 | 覆盖升级后列表空 | 不兼容的 schema 改动；对照 `docs/architecture.md` 的「数据兼容（不能动）」 |
