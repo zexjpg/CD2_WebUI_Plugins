@@ -44,6 +44,8 @@ export function createDefaultSettings(credOrigin) {
     moviePreviewCacheDays: 7,    // 预览缓存有效期（天）
     moviePreviewCacheMax: 999,   // 预览缓存条数上限（超出淘汰最旧）
     // 展开过书签的条目 id（保持展开状态，刷新不收起）
-    openBm: []
+    openBm: [],
+    // 在线字幕（内置播放器）：字号 / 距画面底部距离 / 底色透明度 / 描边 / 中英位置
+    onlineSub: { zhSize: 30, enSize: 23, bottom: 9, opacity: 0, outline: true, inverted: false }
   };
 }

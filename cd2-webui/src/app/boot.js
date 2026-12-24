@@ -6,11 +6,12 @@
 // 本模块只导出工厂，求值时不做事——document-start 阶段的事由 main.js 的解码器钩子负责。
 
 import { VERSION } from '../core/constants.js';
+import { pageWin } from '../core/utils/page.js';
 import { mode } from './mode.js';
 
 export function createBoot({
   Store, CD2, UI, Player, PlayerOld, Cd2Win, LegacyViewer, PlayerView,
-  Exporter, BmEditor, ItemEditor, Toast, MoviePreview, STYLE, hookPlayerScript, debounce
+  Exporter, BmEditor, ItemEditor, Toast, MoviePreview, OnlineSub, STYLE, hookPlayerScript, debounce
 }) {
   // 生命周期句柄：boot 里起的所有轮询和观察者都记下来，stop() 统一释放
   let intervals = [];
@@ -24,6 +25,7 @@ export function createBoot({
     for (const mo of observers) { try { mo.disconnect(); } catch (e) { /* 已断开 */ } }
     observers = [];
     if (MoviePreview) { try { MoviePreview.destroy(); } catch (e) { /* 忽略 */ } }
+    if (OnlineSub) { try { OnlineSub.destroy(); } catch (e) { /* 忽略 */ } }
   }
 
   // 版本探针：/public/media/cd-player.js 是 WEBUI 3.2.x（核心 1.2.x）才有的新版网页
@@ -56,7 +58,7 @@ export function createBoot({
       document.head.appendChild(style);
 
       // 旧版脚本也装着时，它的 .pl-root 规则会压到 CD2 播放器自己的 .pl-root 上，这里按官方样式还原回去
-      if (window.__CD2PL_LOADED__) {
+      if (pageWin().__CD2PL_LOADED__) {
         const fix = document.createElement('style');
         fix.textContent = '.mc-player .pl-root,.ap-root .pl-root{position:absolute!important;inset:0!important;' +
           'width:auto!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;' +
@@ -116,13 +118,13 @@ export function createBoot({
         }, 600));
       }
 
-      if (window.__CD2PL_LOADED__ || window.__CD2PL2__) {
+      if (pageWin().__CD2PL_LOADED__ || pageWin().__CD2PL2__) {
         setTimeout(() => Toast.show('检测到旧版/新版单版脚本也在运行，建议停用它们（本脚本已覆盖两版界面）', 5000), 800);
       }
 
       console.log('[CD2PL·M] v' + VERSION + ' 已加载');
       // 调试导出（console 里可查内部状态；不影响功能）
-      window.__CD2PL_DBG = { VERSION, CD2, Store, UI, Exporter, PlayerView, BmEditor, ItemEditor, Toast, Cd2Win, MoviePreview, stop, NEW_UI: () => mode.newUi };
+      pageWin().__CD2PL_DBG = { VERSION, CD2, Store, UI, Exporter, PlayerView, BmEditor, ItemEditor, Toast, Cd2Win, MoviePreview, OnlineSub, stop, NEW_UI: () => mode.newUi };
     } catch (e) {
       console.error('[CD2PL·M] 启动失败', e);
       // 给用户一句能看懂的提示（控制台里有完整堆栈）

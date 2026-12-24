@@ -67,6 +67,7 @@
  * @property {number} moviePreviewCacheDays
  * @property {number} moviePreviewCacheMax
  * @property {string[]} openBm
+ * @property {{zhSize:number,enSize:number,bottom:number,opacity:number,outline:boolean,inverted:boolean}} onlineSub 在线字幕样式（自建播放器）
  * @property {number} [v]
  */
 

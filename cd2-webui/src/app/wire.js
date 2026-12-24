@@ -29,6 +29,8 @@ import { createBookmarkEditor } from '../features/editors/bookmark-editor.js';
 import { createItemEditor } from '../features/editors/item-editor.js';
 import { createSubtitles } from '../player/builtin/subtitles.js';
 import { createBuiltinPlayer } from '../player/builtin/player.js';
+import { createOnlineSubtitles } from '../features/online-subtitles/controller.js';
+import { pageWin } from '../core/utils/page.js';
 import { createBuiltinControls } from '../player/builtin/controls.js';
 import STYLES from '../styles/index.css?inline';
 
@@ -39,8 +41,8 @@ export function start() {
 
 (function () {
   'use strict';
-  if (window.__CD2PL_M__) return;
-  window.__CD2PL_M__ = true;
+  if (pageWin().__CD2PL_M__) return;
+  pageWin().__CD2PL_M__ = true;
 
   /* ==================================================================
    * 0.1 常量
@@ -158,15 +160,23 @@ export function start() {
   );
 
   /* ==================================================================
-   * 7.4 字幕（srt / vtt）
+   * 7.4 字幕（srt / vtt）与在线字幕（迅雷 / SubtitleCat）
    * ================================================================== */
   const Sub = createSubtitles({ GRPC });
+
+  // 在线字幕面板/浮层：getVideo/getHost 用惰性取值（PlayerView 在下面才装配），
+  // 面板与浮层挂在内置播放器根节点内，只适配自建播放器。
+  const OnlineSub = createOnlineSubtitles({
+    Store, Toast, Sub,
+    getVideo: () => PlayerView.video,
+    getHost: () => PlayerView.el
+  });
 
   /* ==================================================================
    * 7.5 自建播放器：播播放列表，不刷新页面、跨目录连播、书签嵌在进度条
    * ================================================================== */
   // 自建播放器拆成「生命周期」+「控制条绘制」两组，装配时合并（this 语义不变）
-  const pvCtx = { Store, Toast, UI, CD2, GRPC, BmEditor, Sub, ResumeTip, joinMount };
+  const pvCtx = { Store, Toast, UI, CD2, GRPC, BmEditor, Sub, ResumeTip, joinMount, OnlineSub };
 
   const PlayerView = Object.assign(
     {el: null, video: null, list: null, item: null, index: 0, urlCache: {}, hideTimer: null, onKey: null, isOpen: false, saveTick: 0,},
@@ -200,7 +210,7 @@ export function start() {
    * ================================================================== */
   const boot = createBoot({
     Store, CD2, UI, Player, PlayerOld, Cd2Win, LegacyViewer, PlayerView,
-    Exporter, BmEditor, ItemEditor, Toast, MoviePreview, STYLE, hookPlayerScript, debounce
+    Exporter, BmEditor, ItemEditor, Toast, MoviePreview, OnlineSub, STYLE, hookPlayerScript, debounce
   });
 
   if (document.readyState === 'loading') {

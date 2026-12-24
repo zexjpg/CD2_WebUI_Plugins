@@ -32,7 +32,13 @@ if (!headerMatch) {
   requireLine(/^\/\/ @name\s+\S/m, '@name');
   requireLine(new RegExp(`^// @version\\s+${pkg.version.replace(/\./g, '\\.')}\\s*$`, 'm'), `@version ${pkg.version}`);
   requireLine(/^\/\/ @include\s+\/\^https\?/m, '@include 正则');
-  requireLine(/^\/\/ @grant\s+none\s*$/m, '@grant none');
+  // 3.3.0 起在线字幕要跨域请求（GM_xmlhttpRequest），不再是 @grant none；
+  // 同时要 unsafeWindow 安装 document-start 的 CdMedia 钩子（油猴沙箱隔离页面 window）
+  requireLine(/^\/\/ @grant\s+GM_xmlhttpRequest\s*$/m, '@grant GM_xmlhttpRequest');
+  requireLine(/^\/\/ @grant\s+unsafeWindow\s*$/m, '@grant unsafeWindow');
+  if (/^\/\/ @grant\s+none\s*$/m.test(header)) fail('@grant 不能是 none（在线字幕需要 GM_xmlhttpRequest 跨域）');
+  requireLine(/^\/\/ @connect\s+api-shoulei-ssl\.xunlei\.com\s*$/m, '@connect api-shoulei-ssl.xunlei.com');
+  requireLine(/^\/\/ @connect\s+subtitlecat\.com\s*$/m, '@connect subtitlecat.com');
   requireLine(/^\/\/ @run-at\s+document-start\s*$/m, '@run-at document-start');
   // 更新地址：3.2.1 起是 GitHub Release 最新版资产（releases/latest/download/CD2_WebUI_Plugins.user.js）；
   // 更早版本是 raw.githubusercontent.com 的根 CD2_WebUI_Plugins.js —— 两种都认

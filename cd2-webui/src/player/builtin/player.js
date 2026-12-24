@@ -8,7 +8,7 @@ import { $, $$ } from '../../core/utils/dom.js';
 import { createBuiltinBindings } from './bindings.js';
 
 export function createBuiltinPlayer(ctx) {
-  const { Store, Toast, CD2, GRPC, Sub, ResumeTip } = ctx;
+  const { Store, Toast, CD2, GRPC, Sub, ResumeTip, OnlineSub } = ctx;
   return Object.assign(createBuiltinBindings(ctx), {
     build() {
       if (this.el) return;
@@ -88,6 +88,7 @@ export function createBuiltinPlayer(ctx) {
       this.video.removeAttribute('src');
       this.video.load();
       this.saveProgress();
+      if (OnlineSub) OnlineSub.onClose();
     },
 
     async load(i, seek) {
@@ -130,10 +131,11 @@ export function createBuiltinPlayer(ctx) {
 
       const resume = item.progress || 0;
       this.video.playbackRate = Store.settings.playbackRate || 1;
-      // 换集时清掉上一集的字幕
+      // 换集时清掉上一集的字幕（本地与在线字幕一起清）
       Sub.clear();
       const sb = $('.c2p-pv-sub', this.el);
       if (sb) sb.classList.remove('on');
+      if (OnlineSub) OnlineSub.onItemChange(item);
       this.video.addEventListener('loadedmetadata', () => {
         this.paintMarks();
         if (seek) {

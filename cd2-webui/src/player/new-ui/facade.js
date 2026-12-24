@@ -14,6 +14,7 @@ import { clamp, sleep } from '../../core/utils/misc.js';
 import { Hook, wrapDecoders } from './decoder-hook.js';
 import { SEL } from '../../cd2/selectors.js';
 import { createNewPlayerPlaces } from './places.js';
+import { pageWin } from '../../core/utils/page.js';
 
 /**
  * @param {object} deps
@@ -47,7 +48,7 @@ export function createNewPlayerFacade({ grpc, onSwap }) {
     // 解码器 / video 可能比播放器节点晚出现，每轮轮询都重新认一次
     refresh() {
       if (!this.el) return;
-      wrapDecoders(window.CdMedia);
+      wrapDecoders(pageWin().CdMedia);
 
       this.dec = null;
       for (const d of Hook.decoders) {

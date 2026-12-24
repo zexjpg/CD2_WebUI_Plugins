@@ -7,7 +7,7 @@ import { clamp } from '../../core/utils/misc.js';
 import { $, $$ } from '../../core/utils/dom.js';
 
 export function createBuiltinBindings(ctx) {
-  const { Store, Toast, Sub } = ctx;
+  const { Store, Toast, Sub, OnlineSub } = ctx;
 
   return {
     bind() {
@@ -121,8 +121,9 @@ export function createBuiltinBindings(ctx) {
         }
       });
 
-      // 字幕：点击自动匹配同名字幕，右键选本地文件
+      // 字幕：点击自动匹配同名字幕，右键选字幕（在线搜索 / 目录里挑 / 本地文件）
       const subBtn = $('.c2p-pv-sub', el);
+      if (OnlineSub) OnlineSub.setSubButton(subBtn);
 
       const pickLocalSub = () => {
         const input = document.createElement('input');
@@ -134,6 +135,7 @@ export function createBuiltinBindings(ctx) {
           try {
             const buf = await f.arrayBuffer();
             Sub.attach(v, Sub.toVtt(Sub.decode(buf)), f.name);
+            if (OnlineSub) OnlineSub.off();
             subBtn.classList.add('on');
             Toast.show('已加载 ' + f.name, 1200);
           } catch (err) {
@@ -144,8 +146,9 @@ export function createBuiltinBindings(ctx) {
       };
 
       subBtn.addEventListener('click', async () => {
-        if (Sub.track) {
+        if (Sub.track || (OnlineSub && OnlineSub.isShowing())) {
           Sub.clear();
+          if (OnlineSub) OnlineSub.off();
           subBtn.classList.remove('on');
           Toast.show('字幕已关闭', 900);
           return;
@@ -161,6 +164,7 @@ export function createBuiltinBindings(ctx) {
           }
           const text = await Sub.load(this.item, subs[0]);
           Sub.attach(v, Sub.toVtt(text), subs[0].name);
+          if (OnlineSub) OnlineSub.off();
           subBtn.classList.add('on');
           Toast.show('已加载 ' + subs[0].name, 1200);
         } catch (err) {
@@ -168,7 +172,7 @@ export function createBuiltinBindings(ctx) {
         }
       });
 
-      // 右键：列出这个文件夹里所有字幕，随便挑
+      // 右键：在线搜索字幕 / 列出这个文件夹里所有字幕，随便挑
       const closeSubMenu = () => {
         const m = document.querySelector('.c2p-sub-menu');
         if (m) m.remove();
@@ -182,6 +186,7 @@ export function createBuiltinBindings(ctx) {
         menu.className = 'c2p-sub-menu';
         menu.innerHTML = '<div class="c2p-sub-hd">选择字幕</div>' +
           '<div class="c2p-sub-list"><div class="c2p-sub-tip">读取中…</div></div>' +
+          '<button class="c2p-sub-online" type="button">在线搜索字幕…</button>' +
           '<button class="c2p-sub-local" type="button">从本地文件…</button>';
         document.body.appendChild(menu);
 
@@ -196,6 +201,11 @@ export function createBuiltinBindings(ctx) {
           }
         };
         setTimeout(() => document.addEventListener('mousedown', outside, true), 0);
+
+        $('.c2p-sub-online', menu).addEventListener('click', () => {
+          closeSubMenu();
+          if (OnlineSub) OnlineSub.openPanel(this.item);
+        });
 
         $('.c2p-sub-local', menu).addEventListener('click', () => {
           closeSubMenu();
@@ -225,6 +235,7 @@ export function createBuiltinBindings(ctx) {
                 Toast.show('加载 ' + s.name + '…', 800);
                 const text = await Sub.load(this.item, s);
                 Sub.attach(v, Sub.toVtt(text), s.name);
+                if (OnlineSub) OnlineSub.off();
                 subBtn.classList.add('on');
                 Toast.show('已加载 ' + s.name, 1200);
               } catch (err) {

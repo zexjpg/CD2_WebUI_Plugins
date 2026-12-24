@@ -1,7 +1,7 @@
 {
   "name": "cd2-webui-plugins",
   "private": true,
-  "version": "3.2.1",
+  "version": "3.3.0",
   "type": "module",
   "description": "CloudDrive2 网页端播放列表收藏夹 + 视频书签 + 内置播放器（JavaScript 重构版）",
   "engines": {

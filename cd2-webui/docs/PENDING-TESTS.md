@@ -41,6 +41,17 @@
 - [ ] 未真机：mkv 实际文件播放（仅 canPlayType 判定 + 单测）；`来自：iPad` 目录前 10 条都是图片，mov 链接在真机未点到（view 渲染由 DOM 单测覆盖）
 - [ ] 未真机：无 NFO 时点文件链接播放后按 B 加书签自动并入当前列表（沿用内置播放器 `__single` 既有逻辑，未点 B 验证）
 
+### 0.2 v3.3.0 在线字幕（内置播放器；2026-12-24 浏览器注入验证 + 待油猴真机项）
+> 验证方式：构建产物注入本机 CD2 3.2.4 新 UI 登录页（`localhost:19798`），`GM_xmlhttpRequest` 用桩返回固定字幕数据（页面内直接 fetch 被 CORS 拦，实证必须走 GM 授权）。
+- [x] 控制条 💬 右键菜单出现「在线搜索字幕…」，点击打开面板；自动按片名/番号填关键词（「流浪地球 (2019)」→「流浪地球」）
+- [x] 搜索 → 候选按相似度过滤（无关候选被滤掉）→ 点击试播 → 浮层显示中英双语两行，💬 按钮高亮
+- [x] 字体大小/底部距离/透明度/描边滑杆、提前/延后 0.5 秒偏移、拖动字幕开关（`.c2p-os-ov.editing`）实时生效
+- [x] 窗口模式浮层矩形与 video 矩形完全重合（349,146,900,602）；切回全屏恢复 (0,0,1598,893)
+- [x] 关闭播放器收起面板；换片清空上一部字幕并更换自动关键词（自动化覆盖）
+- [ ] 未真机（Tampermonkey）：`@grant GM_xmlhttpRequest + unsafeWindow` 沙箱下 `document-start` 的 `window.CdMedia` 访问器钩子仍生效（改走 `pageWin()`→`unsafeWindow`，需装新版脚本在 TM 里确认直链换片/书签刻度正常）
+- [ ] 未真机：真实迅雷/SubtitleCat 接口经 `GM_xmlhttpRequest` 返回并下载字幕（接口格式已用 curl 核对：迅雷 `oracle/subtitle?name=` 返回 `{code,result,data:[{url,ext,name}]}`；SubtitleCat `.sub-table tbody tr td:first-child a`，0 结果时表格隐藏）
+- [ ] 未真机：ASS 字幕实播（仅单测解析/偏移）；下载文件落盘（自动化只断言状态文案与下载触发）
+
 ---
 
 ## 1. 旧版界面（核心 1.1.x）—— ✅ 整体已确认可用

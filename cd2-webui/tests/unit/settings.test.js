@@ -19,6 +19,7 @@ const EXPECTED_KEYS = [
   'moviePreviewCacheMax',
   'moviePreviewDelay',
   'moviePreviewHideDelay',
+  'onlineSub',
   'openBm',
   'pinned',
   'playbackRate',

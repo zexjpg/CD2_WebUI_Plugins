@@ -1,4 +1,5 @@
 import { SEL } from '../../cd2/selectors.js';
+import { pageWin } from '../../core/utils/page.js';
 
 // 解码器钩子。必须在最早求值的模块里安装，不能等 DOMContentLoaded / await。
 //
@@ -39,19 +40,20 @@ export function installCdMediaTrap() {
   if (installed) return;
   installed = true;
   try {
+    const w = pageWin();
     // 同一页面被注入两次时，window.CdMedia 已经是本脚本装的访问器：
     // 保持原来的（它闭包里还拿着已经加载好的 CdMedia），不再重装
-    const prev = Object.getOwnPropertyDescriptor(window, 'CdMedia');
+    const prev = Object.getOwnPropertyDescriptor(w, 'CdMedia');
     if (prev && prev.get && prev.get.__cd2p) return;
 
-    const current = window.CdMedia;
+    const current = w.CdMedia;
     if (current) {
       cdMediaLib = current;
       wrapDecoders(current);
     }
     const get = () => cdMediaLib;
     get.__cd2p = true; // 标记：识别「已是我们装的」用
-    Object.defineProperty(window, 'CdMedia', {
+    Object.defineProperty(w, 'CdMedia', {
       configurable: true,
       enumerable: true,
       get,
@@ -66,13 +68,13 @@ installCdMediaTrap();
 
 // 后手：访问器没装上时，等 <script> 加载完成再包一次
 export function hookPlayerScript() {
-  wrapDecoders(window.CdMedia);
+  wrapDecoders(pageWin().CdMedia);
   const seen = new WeakSet();
   const watch = (node) => {
     if (node.nodeType !== 1 || node.tagName !== 'SCRIPT' || seen.has(node)) return false;
     if (!/cd-player\.js/.test(node.src || '')) return false;
     seen.add(node);
-    node.addEventListener('load', () => wrapDecoders(window.CdMedia));
+    node.addEventListener('load', () => wrapDecoders(pageWin().CdMedia));
     return true;
   };
   // 已经在页面里的（脚本刚插进来、还没加载完）

@@ -21,12 +21,15 @@ export default defineConfig({
         namespace: 'https://github.com/zexjpg/CD2_WebUI_Plugins',
         version: pkg.version,
         description:
-          '给 CloudDrive2 网页端加一套播放列表收藏夹：文件收藏、视频书签（进度条刻度+跳转）、内置播放器（免配置令牌、滚轮/快捷键控制）、导出 WebDAV/m3u/本地路径。一个脚本同时适配新版（核心 1.2.x，书签刻度+跨目录不刷新换片）与旧版（核心 1.1.x，原版书签带）界面',
+          '给 CloudDrive2 网页端加一套播放列表收藏夹：文件收藏、视频书签（进度条刻度+跳转）、内置播放器（免配置令牌、滚轮/快捷键控制、在线找字幕）、导出 WebDAV/m3u/本地路径。一个脚本同时适配新版（核心 1.2.x，书签刻度+跨目录不刷新换片）与旧版（核心 1.1.x，原版书签带）界面',
         author: 'zexjpg',
         license: 'MIT',
         // 注意：@match 不支持正则语法，必须用 @include
         include: [/^https?:\/\/.*:(19798|19799|29798|29799)(\/|$)/],
-        grant: 'none',
+        // 在线字幕需要跨域请求迅雷字幕库 / SubtitleCat（3.3.0 起不再是 @grant none；
+        // 页面级 window 访问改走 pageWin() → unsafeWindow，防止油猴沙箱隔离 CdMedia 钩子）
+        grant: ['GM_xmlhttpRequest', 'unsafeWindow'],
+        connect: ['api-shoulei-ssl.xunlei.com', 'subtitlecat.com', '*.subtitlecat.com', '*'],
         'run-at': 'document-start',
         updateURL: UPDATE_URL,
         downloadURL: UPDATE_URL
